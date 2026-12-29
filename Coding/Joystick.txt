@@ -1,0 +1,216 @@
+#include <Servo.h>
+
+// ============================================================
+// 摇杆控制 —— 独立可烧录版（X 眼球左右 / Y 眼皮睁闭）
+// 运行参数基准：SimulationEye_Final_200deg_s_1600ms_120-0-120.ino
+// 适用：Arduino UNO (ATmega328P) + Servo.h + MG996R Tower-Pro
+//
+// 引脚（与基准一致）：
+//   A0 摇杆 X（眼球左右）   A1 摇杆 Y（眼皮睁闭）
+//   D4/D8 眼球舵机          D6/D11 眼睑舵机
+//   D7/D10 指示 LED（本版常灭，保留与基准一致的引脚定义）
+//
+// 动作参数（与基准版摇杆通道逐项一致）：
+//   眼球：左 35° ～ 右 135°，正视 85°（±50° 对称）
+//   眼睑：睁眼 120° → 闭眼 0°（行程 120° 全开全闭，到 0° 机械限位）
+//   死区：迟滞 DEAD_IN=70 / DEAD_OUT=110（511±70 / 511±110，防回弹抖动）
+//   回中：先缓冲 300ms，再缓入缓出回正视 85° / 睁眼 120°；
+//         松手需连续稳定 180ms 才认作回中；回正中再次拨动可随时打断
+//   X/Y 解耦：X 偏离期间冻结眼皮并保持 120°，单独拨 Y 才动眼皮
+//   步进：眼球 3°/30ms = 100°/s；眼睑 4°/20ms = 200°/s 匀速步进平均速率
+//   MG996R 手册 0.17s/60°=353°/s(4.8V)、0.14s/60°=429°/s(6V)；
+//     200°/s 为 353°/s 的 0.57 倍，不超速、不丢步
+// ============================================================
+
+Servo servo_4, servo_8, servo_6, servo_11;
+
+// ---------- 引脚 ----------
+const int PIN_VRX   = A0;
+const int PIN_VRY   = A1;
+const int LED_PIN_1 = 7;
+const int LED_PIN_2 = 10;
+
+// ---------- 摇杆与端点参数（与基准版一致）----------
+#define EYE_LEFT   35      // 眼球最左（以 EYE_CEN 对称）
+#define EYE_RIGHT 135      // 眼球最右（以 EYE_CEN 对称）
+#define EYE_CEN    85      // 正视位
+#define EYE_DEMO_L EYE_LEFT   // 与基准版别名一致
+#define EYE_DEMO_R EYE_RIGHT  // 与基准版别名一致
+#define DEAD_IN    70      // 回中判定死区（窄，511±70）
+#define DEAD_OUT  110      // 偏离判定死区（宽，511±110；与 DEAD_IN 形成迟滞）
+
+// ---------- 统一动作参数（与基准版逐项一致）----------
+const int  LID_OPEN_ANGLE  = 120;          // 睁眼位
+const int  LID_CLOSE_ANGLE = 0;            // 闭眼位（到 0° 机械限位，行程 120° 全开全闭）
+const unsigned long LID_STEP_MS = 20;      // 每 20ms 走一步：4°/20ms = 200°/s 匀速步进平均速率
+const int  LID_STEP_DEG = 4;               // 每步 4°（配 20ms 节拍 = 200°/s）
+const int  EYE_STEP_DEG = 3;               // 眼球每步 3°
+const unsigned long EYE_STEP_MS = 30;      // 眼球每 30ms 走一步（3°/30ms = 100°/s）
+const unsigned long JOY_CENTER_DELAY_MS = 300; // 摇杆回中后先缓冲保持，再开始平滑回正
+const unsigned long JOY_RELEASE_DEBOUNCE_MS = 180; // 回到中位需连续稳定 180ms 才认作松手
+
+// ---------- 状态 ----------
+const uint8_t STAGE_IDLE       = 0;
+const uint8_t STAGE_JOY_CENTER = 20;  // 摇杆回中后：平滑回正到正视+睁眼
+
+int eyeCurrent = EYE_CEN;
+int lidCurrent = LID_OPEN_ANGLE;
+bool joyActive = false;               // 摇杆偏离中位时为 true
+uint8_t joyEyeSteps = 0, joyLidSteps = 0; // 回正缓动步数（起步/到位减速）
+unsigned long joyInsideSince = 0;     // 首次回到中位死区的时刻（回中防抖）
+unsigned long stageTimer = 0, smoothTmr = 0, blinkTmr = 0;
+uint8_t animStage = STAGE_IDLE;
+
+// ---------- 底层动作（4 个舵机：眼球 4/8，眼睑 6/11）----------
+void eyeBallWrite(int deg) {
+  servo_4.write(deg);
+  servo_8.write(deg);
+  eyeCurrent = deg;
+}
+void eyelidWrite(int deg) {
+  servo_6.write(deg);
+  servo_11.write(deg);
+  lidCurrent = deg;
+}
+
+// ---------- 缓入缓出步进（起步小步、到位小步，避免生硬跳变；与基准一致）----------
+int easeStep(int current, int target, int maxStep, uint8_t &stepCount) {
+  int diff = target - current;
+  int absd = abs(diff);
+  if (absd == 0) return current;
+  int step = maxStep;
+  if (stepCount < 2) step = 1;                   // 起步缓冲
+  else if (stepCount < 4 && step > 2) step = 2;
+  if (absd <= 4) step = 1;                       // 到位缓冲
+  else if (absd <= 10 && step > 2) step = 2;
+  if (step > absd) step = absd;
+  stepCount++;
+  return current + (diff > 0 ? step : -step);
+}
+
+// ---------- 摇杆映射（带死区；mid 附近返回 -1 表示保持原位；flip=true 表示上推=小值）----------
+int mapStick(int v, int mn, int mx, bool flip) {
+  const int mid = 511;
+  if (v > mid - DEAD_IN && v < mid + DEAD_IN) return -1;
+  int c = (mn + mx) / 2;
+  if (!flip) {
+    if (v < mid) return map(v, 0,           mid - DEAD_IN, mn, c);
+    else         return map(v, mid + DEAD_IN, 1023,        c,  mx);
+  } else {
+    if (v < mid) return map(v, 0,           mid - DEAD_IN, mx, c);
+    else         return map(v, mid + DEAD_IN, 1023,        c,  mn);
+  }
+}
+
+// ---------- 摇杆：偏离中位立即接管 + 迟滞死区 + 回中防抖 + X/Y 解耦 ----------
+void readJoystick() {
+  int vx = analogRead(PIN_VRX);
+  int vy = analogRead(PIN_VRY);
+  // 迟滞死区：待机（未接管）用宽阈值 DEAD_OUT 抑制弹簧回弹误触发；
+  // 接管期间用窄阈值 DEAD_IN 判断回中，使 70~110 成为迟滞带；
+  // 回正阶段（STAGE_JOY_CENTER）回弹已被 180ms 防抖滤除且 joyActive 已释放，
+  // 同样用窄阈值，保证「再次拨动」能灵敏地随时打断回正。
+  int dead = (joyActive || animStage == STAGE_JOY_CENTER) ? DEAD_IN : DEAD_OUT;
+  bool xActive = (vx > 511 + dead || vx < 511 - dead);
+  bool yActive = (vy > 511 + dead || vy < 511 - dead);
+  bool active = (xActive || yActive);
+  unsigned long now = millis();
+
+  // 眼球「左 / 中 / 右」操作时冻结眼皮：摇杆 X/Y 电位器存在机械串扰，
+  // 只拨 X 也可能让 vy 越过 DEAD_IN=70 死区而误写眼睑舵机；
+  // 在 X 偏离中位期间屏蔽 Y 写入，眼皮保持原始睁眼位 120° 全程不动。
+  // 单独拨 Y（X 在中位）时眼皮控制照常可用，对角操作以眼球优先。
+  if (xActive) yActive = false;
+
+  if (!active) {
+    if (joyActive) {
+      // 回中防抖：连续稳定 180ms 在死区内才确认松手并启动回正，
+      // 避免回弹瞬间越界被误判为「再次拨动」而打断眼皮回正。
+      if (!joyInsideSince) joyInsideSince = now;
+      else if (now - joyInsideSince >= JOY_RELEASE_DEBOUNCE_MS) {
+        joyActive = false;
+        joyInsideSince = 0;
+        // Y 操作回中位：眼皮归位到原始睁眼位 120° 并停住；
+        // 回正阶段 lidDone 天然为 true，只缓动回眼球。
+        if (lidCurrent != LID_OPEN_ANGLE) eyelidWrite(LID_OPEN_ANGLE);
+        joyEyeSteps = 0;
+        joyLidSteps = 0;
+        smoothTmr = now;
+        blinkTmr  = now;
+        animStage = STAGE_JOY_CENTER;
+        stageTimer = now;
+      }
+    }
+    return;                 // 回中（含防抖等待）期间不干预
+  }
+
+  joyInsideSince = 0;       // 又越出死区，回中计时作废
+  if (!joyActive) {         // 边沿触发：只在刚偏离中位时接管一次（含打断回正）
+    bool wasCentering = (animStage == STAGE_JOY_CENTER);
+    joyEyeSteps = 0;
+    joyLidSteps = 0;
+    animStage = STAGE_IDLE;
+    // X（左/中/右）接管瞬间把眼皮归位到原始睁眼位 120°，
+    // 之后整个 X 操作期间不再写眼皮；仅偏离 120° 时写一次，避免每轮重复发脉冲。
+    if (xActive && lidCurrent != LID_OPEN_ANGLE) eyelidWrite(LID_OPEN_ANGLE);
+    if (wasCentering) Serial.println(F("摇杆：打断回正，重新接管"));
+  }
+  joyActive = true;         // 偏离中位期间持续持锁
+  if (xActive) {
+    int e = mapStick(vx, EYE_LEFT, EYE_RIGHT, false);
+    if (e >= 0) eyeBallWrite(e);             // X → 眼球左右
+  }
+  if (yActive) {
+    int l = mapStick(vy, LID_OPEN_ANGLE, LID_CLOSE_ANGLE, true);
+    if (l >= 0) eyelidWrite(l);              // Y → 眼皮
+  }
+}
+
+// ---------- 摇杆回中后：先缓冲 300ms，再以缓入缓出曲线回 85° / 120° ----------
+void animUpdate() {
+  if (joyActive || animStage != STAGE_JOY_CENTER) return;
+  if (millis() - stageTimer < JOY_CENTER_DELAY_MS) return;  // 缓冲：保持在松手角度
+  bool eyeDone = (eyeCurrent == EYE_CEN);
+  bool lidDone = (lidCurrent == LID_OPEN_ANGLE);
+  if (!eyeDone && millis() - smoothTmr >= EYE_STEP_MS) {
+    smoothTmr = millis();
+    eyeBallWrite(easeStep(eyeCurrent, EYE_CEN, EYE_STEP_DEG, joyEyeSteps));
+    eyeDone = (eyeCurrent == EYE_CEN);
+  }
+  if (!lidDone && millis() - blinkTmr >= LID_STEP_MS) {
+    blinkTmr = millis();
+    eyelidWrite(easeStep(lidCurrent, LID_OPEN_ANGLE, LID_STEP_DEG, joyLidSteps));
+    lidDone = (lidCurrent == LID_OPEN_ANGLE);
+  }
+  if (eyeDone && lidDone) {
+    joyEyeSteps = 0;
+    joyLidSteps = 0;
+    animStage = STAGE_IDLE;
+  }
+}
+
+// ================= 初始化 =================
+void setup() {
+  Serial.begin(9600);
+  servo_4.attach(4);
+  servo_8.attach(8);
+  servo_6.attach(6);
+  servo_11.attach(11);
+
+  pinMode(LED_PIN_1, OUTPUT);
+  pinMode(LED_PIN_2, OUTPUT);
+
+  eyeBallWrite(EYE_CEN);
+  eyelidWrite(LID_OPEN_ANGLE);
+  digitalWrite(LED_PIN_1, LOW);
+  digitalWrite(LED_PIN_2, LOW);
+
+  delay(500);
+  Serial.println(F("摇杆就绪：X=眼球左右(35~135)，Y=眼皮睁闭(120~0)"));
+}
+
+// ================= 主循环 =================
+void loop() {
+  readJoystick();
+  animUpdate();
+}

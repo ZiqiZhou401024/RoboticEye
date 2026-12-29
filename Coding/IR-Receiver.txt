@@ -1,0 +1,353 @@
+#include <Servo.h>
+// 红外遥控版 —— 眼球左右扫动 + 眼睑眨眼，单次眨眼约 1.20s → 睁眼停 1.6s → 再眨，共 100 轮
+// 运行参数基准：SimulationEye_Final_200deg_s_1600ms_120-0-120.ino
+#include <IRremote.h>
+
+// ========= 对象与引脚（IRremote 2.x 写法）=========
+IRrecv irrecv(12);          // 红外接收头 OUT → D12
+decode_results results;
+
+Servo servo_2, servo_3, servo_4, servo_6, servo_8, servo_11;
+#define LASER_PIN_1     A1
+#define LASER_PIN_2     A2
+#define LASER_PIN_3     A3
+
+// ===== 按键编码（IRremote 2.x：FF + 命令 + 命令反码）=====
+// D / A / B 为同款 21 键 NEC 遥控器推算值，每键兼容两种字节序，只要能对上一种即可用。
+#define KEY_D1  0xFF44BB   // D 键：开（启动自动演示）
+#define KEY_D2  0xFF22DD   // D 键（另一字节序）
+#define KEY_A1  0xFF45BA   // A 键：关（停止一切并回中）
+#define KEY_A2  0xFFA25D   // A 键（另一字节序）
+#define KEY_B1  0xFF46B9   // B 键：开上下转动（servo_6 俯仰）
+#define KEY_B2  0xFF629D   // B 键（另一字节序）
+
+#define KEY1    0xFF0CF3   // 1 眨眼 → 回中
+#define KEY4    0xFF08F7   // 4 闭眼 → 保持 → 自动睁开 → 回中
+#define KEY2    0xFF18E7   // 2 亮激光
+#define KEY5    0xFF1CE3   // 5 灭激光
+// 原 3 / 6 键左右转动已按要求删除
+// ==================================
+
+// ===== 状态机 =====
+const uint8_t STAGE_IDLE         = 0;
+const uint8_t STAGE_BLINK_OPEN   = 1;
+const uint8_t STAGE_BLINK_CLOSE  = 2;
+const uint8_t STAGE_CLOSED_HOLD  = 3;
+const uint8_t STAGE_UPDOWN       = 4;   // B 键：servo_6 上下（俯仰）往复
+const uint8_t STAGE_LOOK_LEFT    = 5;
+const uint8_t STAGE_WAIT_L       = 6;
+const uint8_t STAGE_BACK_CENTER1 = 7;
+const uint8_t STAGE_BLINK1       = 8;
+const uint8_t STAGE_LOOK_RIGHT   = 9;
+const uint8_t STAGE_WAIT_R       = 10;
+const uint8_t STAGE_BACK_CENTER2 = 11;
+const uint8_t STAGE_BLINK2       = 12;
+const uint8_t STAGE_SCAN_L       = 13;
+const uint8_t STAGE_WAIT_SL      = 14;
+const uint8_t STAGE_SCAN_R       = 15;
+const uint8_t STAGE_WAIT_SR      = 16;
+const uint8_t STAGE_BACK_CENTER3 = 17;
+const uint8_t STAGE_BLINK3       = 18;
+const uint8_t STAGE_ROUND_HOLD   = 19;   // D 键第 3 次眨眼后：睁眼保持 1.6 秒
+const uint8_t STAGE_HOLD1        = 20;   // D 键第 1 次眨眼后：睁眼保持 1.6 秒
+const uint8_t STAGE_HOLD2        = 21;   // D 键第 2 次眨眼后：睁眼保持 1.6 秒
+
+uint8_t  animStage  = STAGE_IDLE;
+unsigned long stageTimer = 0;
+const unsigned long PAUSE = 400;
+const unsigned long CLOSE_HOLD_MS = 1600;  // 4 键闭眼保持时间（与基准一致）
+const unsigned long ROUND_HOLD_MS = 1600;  // 眨眼后睁眼保持 1.6 秒（D/B 共用；与基准一致）
+// ===== 眼睑/上下开合共用参数（D 键眼睑 与 B 键 servo_6 完全一致，对齐基准版）=====
+const int  LID_OPEN_ANGLE  = 120;            // 打开角度
+const int  LID_CLOSE_ANGLE = 0;              // 闭上角度
+const unsigned long LID_STEP_MS = 20;       // 每 20ms 走一步：4°/20ms = 200°/s 匀速步进平均速率；MG996R 手册 353°/s，为其 0.57 倍，不超速
+const int  LID_STEP_DEG = 4;               // 每步 4°（配 20ms 节拍 = 200°/s）
+const unsigned long LID_HOLD_MS = ROUND_HOLD_MS; // 睁眼保持 1.6 秒（与 D 键眨眼后停留共用）
+#define EYE_LEFT   35      // 左到位
+#define EYE_RIGHT 135      // 右到位
+#define EYE_CEN    85      // 正视回中位
+#define EYE_DEMO_L EYE_LEFT   // 自动演示左到位：与基准版别名一致
+#define EYE_DEMO_R EYE_RIGHT  // 自动演示右到位：与基准版别名一致
+const int  EYE_STEP_DEG = 3;               // 眼球每步 3°
+const unsigned long EYE_STEP_MS = 30;      // 眼球每 30ms 走一步（3°/30ms = 100°/s）
+int  eyeCurrent = EYE_CEN, blinkAngle = LID_OPEN_ANGLE, loopCount = 0;
+const int MAX_ROUND = 100;                 // D 键自动演示 100 次
+
+unsigned long smoothTmr = 0;
+unsigned long blinkTmr  = 0;
+unsigned long udTmr     = 0;
+int  blinkDir = -1;                        // D 键眼睑眨眼方向：-1=闭，1=睁
+int  udBlinkAngle = LID_OPEN_ANGLE;        // B 键 servo_6 眨眼当前角度（独立于眼睑）
+int  udBlinkDir = -1;                      // B 键 servo_6 眨眼方向：-1=闭，1=睁
+uint8_t udBlinkCount = 0;                  // B 键已眨眼次数（每眨 1 次就停 1.6 秒）
+uint8_t udPhase = 0;                       // B 键子状态：0=眨眼中，1=睁眼保持 1.6 秒
+
+// ---------- 底层动作 ----------
+void laserOn() {
+  digitalWrite(LASER_PIN_1, HIGH);
+  digitalWrite(LASER_PIN_2, HIGH);
+  digitalWrite(LASER_PIN_3, HIGH);
+}
+void laserOff() {
+  digitalWrite(LASER_PIN_1, LOW);
+  digitalWrite(LASER_PIN_2, LOW);
+  digitalWrite(LASER_PIN_3, LOW);
+}
+
+void eyeBallWrite(int deg) {               // 眼球左右：舵机 2/4/8
+  servo_2.write(deg); servo_4.write(deg); servo_8.write(deg);
+  eyeCurrent = deg;
+}
+void eyelidWrite(int deg) {                // 眼睑：舵机 3/6/11
+  servo_3.write(deg); servo_6.write(deg); servo_11.write(deg);
+}
+
+// ---------- 平滑转眼球（自动演示用）----------
+bool smoothEye(int target, int step, int spd) {
+  if (millis() - smoothTmr < (unsigned long)spd) return false;
+  smoothTmr = millis();
+  if (eyeCurrent < target) {
+    eyeCurrent += step;
+    if (eyeCurrent > target) eyeCurrent = target;
+  } else if (eyeCurrent > target) {
+    eyeCurrent -= step;
+    if (eyeCurrent < target) eyeCurrent = target;
+  }
+  eyeBallWrite(eyeCurrent);
+  return eyeCurrent == target;
+}
+
+// ---------- B 键：servo_6 眨眼，动作与 D 键眼睑 blinkOnce() 一模一样 ----------
+// 顺序：睁(120°)→闭(0°)→睁(120°)=1 次眨眼；每眨 1 次 → 睁眼保持 1.6 秒 → 再眨，往复
+// 速度：4°/20ms = 200°/s（与 D 键眼睑及基准版完全相同）；只驱动 6 号舵机，眼球与 3/11 不动
+bool udBlinkOnce() {
+  if (millis() - udTmr < LID_STEP_MS) return false;
+  udTmr = millis();
+  udBlinkAngle += udBlinkDir * LID_STEP_DEG;
+  if (udBlinkAngle <= LID_CLOSE_ANGLE) {
+    udBlinkAngle = LID_CLOSE_ANGLE;
+    udBlinkDir = 1;
+  } else if (udBlinkAngle >= LID_OPEN_ANGLE) {
+    udBlinkAngle = LID_OPEN_ANGLE;
+    udBlinkDir = -1;
+    servo_6.write(LID_OPEN_ANGLE);
+    return true;                           // 完成一次眨眼
+  }
+  servo_6.write(udBlinkAngle);
+  return false;
+}
+
+void updateUpDown() {
+  if (udPhase == 1) {                      // 睁眼保持 1.6 秒（停在 120°）
+    if (millis() - stageTimer >= LID_HOLD_MS) {
+      udBlinkCount = 0;                    // 准备下一次眨眼
+      udPhase = 0;
+    }
+    return;
+  }
+  if (udBlinkOnce()) {                     // 每完成一次眨眼
+    udBlinkCount++;
+    if (udBlinkCount >= 1) {               // 每眨 1 次就睁眼停 1.6 秒（与 D 键一致）
+      servo_6.write(LID_OPEN_ANGLE);
+      udPhase = 1;
+      stageTimer = millis();
+    }
+  }
+}
+
+// ---------- 眨眼一次 120°→0°→120°（4°/20ms = 200°/s，60 步 ≈ 1.20s）----------
+bool blinkOnce() {
+  if (millis() - blinkTmr < LID_STEP_MS) return false;
+  blinkTmr = millis();
+  blinkAngle += blinkDir * LID_STEP_DEG;
+  if (blinkAngle <= LID_CLOSE_ANGLE) {
+    blinkAngle = LID_CLOSE_ANGLE;
+    blinkDir = 1;
+  } else if (blinkAngle >= LID_OPEN_ANGLE) {
+    blinkAngle = LID_OPEN_ANGLE;
+    blinkDir = -1;
+    eyelidWrite(LID_OPEN_ANGLE);
+    return true;
+  }
+  eyelidWrite(blinkAngle);
+  return false;
+}
+
+void setStage(uint8_t s) {
+  animStage = s;
+  stageTimer = millis();
+}
+
+void stopAll() {                            // 停止一切并复位
+  setStage(STAGE_IDLE);
+  loopCount  = 0;
+  smoothTmr  = 0;
+  blinkTmr   = 0;
+  blinkDir   = -1;
+}
+
+// 自动演示期间返回 true，手动键不抢占（B 上下转动与 A 关不受此限制）
+bool isAuto() {
+  return animStage == STAGE_LOOK_LEFT    || animStage == STAGE_WAIT_L    ||
+         animStage == STAGE_BACK_CENTER1 || animStage == STAGE_BLINK1    ||
+         animStage == STAGE_LOOK_RIGHT   || animStage == STAGE_WAIT_R    ||
+         animStage == STAGE_BACK_CENTER2 || animStage == STAGE_BLINK2    ||
+         animStage == STAGE_SCAN_L       || animStage == STAGE_WAIT_SL   ||
+         animStage == STAGE_SCAN_R       || animStage == STAGE_WAIT_SR   ||
+         animStage == STAGE_BACK_CENTER3 || animStage == STAGE_BLINK3   ||
+         animStage == STAGE_ROUND_HOLD   || animStage == STAGE_HOLD1    ||
+         animStage == STAGE_HOLD2;
+}
+
+// ---------- 状态机 ----------
+void animUpdate() {
+  if (animStage == STAGE_IDLE) return;
+  switch (animStage) {
+
+    // ===== B 键：servo_6 上下往复，一直运行到按 A 关 =====
+    case STAGE_UPDOWN: updateUpDown(); break;
+
+    // ===== 1：眨眼一次（闭→开）后，眼球回中 =====
+    case STAGE_BLINK_OPEN:
+      if (blinkOnce()) {
+        eyeBallWrite(EYE_CEN);
+        stopAll();
+      }
+      break;
+
+    // ===== 4：闭眼 → 保持 → 自动睁开 → 眼球回中 =====
+    case STAGE_BLINK_CLOSE:
+      eyelidWrite(LID_CLOSE_ANGLE);
+      blinkDir = 1;
+      setStage(STAGE_CLOSED_HOLD);
+      break;
+    case STAGE_CLOSED_HOLD:
+      if (millis() - stageTimer >= CLOSE_HOLD_MS) {
+        blinkAngle = LID_CLOSE_ANGLE;
+        blinkDir = 1;
+        setStage(STAGE_BLINK_OPEN);
+      }
+      break;
+
+    // ===== D 键：自动演示 100 次（开场不停，每眨一次眼后睁眼停 1.6 秒）=====
+    case STAGE_LOOK_LEFT:    if (smoothEye(EYE_DEMO_L, EYE_STEP_DEG, EYE_STEP_MS))  setStage(STAGE_WAIT_L);       break;
+    case STAGE_WAIT_L:       if (millis() - stageTimer >= PAUSE) setStage(STAGE_BACK_CENTER1); break;
+    case STAGE_BACK_CENTER1: if (smoothEye(EYE_CEN, EYE_STEP_DEG, EYE_STEP_MS)) { blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK1); } break;
+    case STAGE_BLINK1:       if (blinkOnce()) setStage(STAGE_HOLD1);                 break;
+    case STAGE_HOLD1:        if (millis() - stageTimer >= LID_HOLD_MS) setStage(STAGE_LOOK_RIGHT); break; // 眨后停 1.6 秒
+
+    case STAGE_LOOK_RIGHT:   if (smoothEye(EYE_DEMO_R, EYE_STEP_DEG, EYE_STEP_MS)) setStage(STAGE_WAIT_R);       break;
+    case STAGE_WAIT_R:       if (millis() - stageTimer >= PAUSE) setStage(STAGE_BACK_CENTER2); break;
+    case STAGE_BACK_CENTER2: if (smoothEye(EYE_CEN, EYE_STEP_DEG, EYE_STEP_MS)) { blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK2); } break;
+    case STAGE_BLINK2:       if (blinkOnce()) setStage(STAGE_HOLD2);                 break;
+    case STAGE_HOLD2:        if (millis() - stageTimer >= LID_HOLD_MS) setStage(STAGE_SCAN_L);    break; // 眨后停 1.6 秒
+
+    case STAGE_SCAN_L:       if (smoothEye(EYE_DEMO_L, EYE_STEP_DEG, EYE_STEP_MS))  setStage(STAGE_WAIT_SL);      break;
+    case STAGE_WAIT_SL:      if (millis() - stageTimer >= PAUSE) setStage(STAGE_BACK_CENTER3); break;
+    case STAGE_SCAN_R:       if (smoothEye(EYE_DEMO_R, EYE_STEP_DEG, EYE_STEP_MS)) setStage(STAGE_WAIT_SR);      break;
+    case STAGE_WAIT_SR:      if (millis() - stageTimer >= PAUSE) setStage(STAGE_BACK_CENTER3); break;
+    case STAGE_BACK_CENTER3: if (smoothEye(EYE_CEN, EYE_STEP_DEG, EYE_STEP_MS)) { blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK3); } break;
+    case STAGE_BLINK3:
+      if (blinkOnce()) {
+        loopCount++;
+        eyelidWrite(LID_OPEN_ANGLE);      // 一轮结束，眼睑睁开
+        if (loopCount >= MAX_ROUND) {
+          stopAll();
+          blinkAngle = LID_OPEN_ANGLE;
+          eyelidWrite(LID_OPEN_ANGLE);
+        } else {
+          setStage(STAGE_ROUND_HOLD);    // 第 3 次眨眼后睁眼停 1.6 秒
+        }
+      }
+      break;
+
+    case STAGE_ROUND_HOLD:               // 眨后停留 1.6 秒，再进入下一轮
+      if (millis() - stageTimer >= ROUND_HOLD_MS) setStage(STAGE_LOOK_LEFT);
+      break;
+
+    default: stopAll(); break;
+  }
+}
+
+unsigned long lastIrTime = 0;
+const unsigned long irDebounce = 300;
+
+void setup() {
+  servo_2.attach(2); servo_4.attach(4); servo_8.attach(8);
+  servo_3.attach(3); servo_6.attach(6); servo_11.attach(11);
+
+  pinMode(LASER_PIN_1, OUTPUT);
+  pinMode(LASER_PIN_2, OUTPUT);
+  pinMode(LASER_PIN_3, OUTPUT);
+  laserOff();
+  eyeBallWrite(EYE_CEN);
+  eyelidWrite(LID_OPEN_ANGLE);
+
+  Serial.begin(9600);
+  irrecv.enableIRIn();      // 启动红外接收（2.x 写法）
+  irrecv.blink13(false);
+  Serial.println("就绪");
+}
+
+void loop() {
+  animUpdate();
+
+  if (irrecv.decode(&results)) {
+    unsigned long now     = millis();
+    unsigned long ir_item = results.value;
+
+    if (ir_item != 0xFFFFFFFF && ir_item != 0x0) {
+      Serial.print("编码: 0x");
+      Serial.println(ir_item, HEX);
+    }
+
+    if (ir_item != 0xFFFFFFFF && ir_item != 0x0 && (now - lastIrTime > irDebounce)) {
+      lastIrTime = now;
+      switch (ir_item) {
+
+        // D：开（立即启动自动演示，开场不停留）
+        case KEY_D1: case KEY_D2:
+          if (!isAuto()) {
+            loopCount = 0;
+            blinkAngle = LID_OPEN_ANGLE;
+            eyelidWrite(LID_OPEN_ANGLE);   // 眼睑完全打开（120°）
+            setStage(STAGE_LOOK_LEFT);
+          }
+          Serial.println("D键：开，自动演示启动");
+          break;
+
+        // A：关（停止一切，所有舵机回中，停止上下转动）
+        case KEY_A1: case KEY_A2:
+          stopAll();
+          eyeBallWrite(EYE_CEN);
+          eyelidWrite(LID_OPEN_ANGLE);
+          blinkAngle = LID_OPEN_ANGLE;
+          udBlinkAngle = LID_OPEN_ANGLE;
+          udBlinkDir = -1;
+          udBlinkCount = 0;
+          udPhase = 0;
+          Serial.println("A键：关，全部停止并回中");
+          break;
+
+        // B：servo_6 每眨 1 次→停 1.6 秒→再眨（与 D 键眼睑动作一模一样）
+        case KEY_B1: case KEY_B2:
+          udBlinkAngle = LID_OPEN_ANGLE;   // 从睁眼 120° 开始（与 D 键一致）
+          udBlinkDir = -1;
+          udBlinkCount = 0;
+          udPhase = 0;
+          servo_6.write(LID_OPEN_ANGLE);   // 6 号先睁眼，其余舵机不动
+          setStage(STAGE_UPDOWN);
+          Serial.println("B键：servo_6 眨眼模式开启（与D键一致）");
+          break;
+
+        case KEY1: if (!isAuto()) { stopAll(); blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK_OPEN);  } break;
+        case KEY4: if (!isAuto()) { stopAll(); blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK_CLOSE); } break;
+        case KEY2: laserOn();  break;
+        case KEY5: laserOff(); break;
+
+        default: break;
+      }
+    }
+    irrecv.resume();        // 必须调用，否则只能收一次
+  }
+}

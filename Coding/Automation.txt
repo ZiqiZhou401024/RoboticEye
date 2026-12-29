@@ -1,0 +1,118 @@
+#include <Servo.h>
+
+// ============================================================
+// 自动转动 —— 上电即自动演示（独立版，无需超声波 / 红外 / 摇杆触发）
+// 运行参数基准：SimulationEye_Final_200deg_s_1600ms_120-0-120.ino
+// 适用：Arduino UNO (ATmega328P) + Servo.h + MG996R Tower-Pro
+//
+// 引脚（与基准一致）：
+//   眼球 servo_4(D4) / servo_8(D8)
+//   眼睑 servo_6(D6) / servo_11(D11)
+//   指示 LED D7 / D10
+//
+// 每轮动作（与基准版自动演示完全相同）：
+//   眼球左扫 35° → 停 400ms → 右扫 135° → 停 400ms → 回中 85°
+//   → 眼睑眨眼一次 120°→0°→120°（4°/20ms = 200°/s，60 步 ≈ 1.20s）
+//   → 睁眼停 1600ms → 下一轮；跑满 100 轮后回中睁眼停止
+//   （把 MAX_ROUND 设为 0 即为无限循环）
+//
+// MG996R 手册：0.17s/60°=353°/s(4.8V)、0.14s/60°=429°/s(6V)；
+//   200°/s 为 353°/s 的 0.57 倍，不超速、不丢步；眼球 100°/s 为 0.28 倍
+// ============================================================
+
+Servo servo_4, servo_8, servo_6, servo_11;
+
+const int LED_PIN_1 = 7;
+const int LED_PIN_2 = 10;
+
+// ---------- 眼球端点（与基准版一致，±50° 对称于 EYE_CEN）----------
+#define EYE_LEFT   35      // 左到位
+#define EYE_RIGHT 135      // 右到位
+#define EYE_CEN    85      // 正视回中位
+#define EYE_DEMO_L EYE_LEFT   // 自动演示左到位：与基准版别名一致
+#define EYE_DEMO_R EYE_RIGHT  // 自动演示右到位：与基准版别名一致
+
+// ---------- 统一动作参数（与基准版逐项一致）----------
+const unsigned long PAUSE         = 400;   // 左、右到位后各停 400ms
+const unsigned long ROUND_HOLD_MS = 1600;  // 眨眼后睁眼停 1.6s / 轮
+const int  LID_OPEN_ANGLE  = 120;          // 睁眼位
+const int  LID_CLOSE_ANGLE = 0;            // 闭眼位（到 0° 机械限位，行程 120° 全开全闭）
+const unsigned long LID_STEP_MS = 20;      // 每 20ms 走一步：4°/20ms = 200°/s 匀速步进平均速率
+const int  LID_STEP_DEG = 4;               // 每步 4°（配 20ms 节拍 = 200°/s）
+const int  EYE_STEP_DEG = 3;               // 眼球每步 3°
+const unsigned long EYE_STEP_MS = 30;      // 眼球每 30ms 走一步（3°/30ms = 100°/s）
+const int  MAX_ROUND = 100;                // 演示 100 轮（0 = 无限循环）
+
+int eyeCurrent = EYE_CEN;
+
+// ---------- 底层动作 ----------
+void eyeBallWrite(int deg) {
+  servo_4.write(deg);
+  servo_8.write(deg);
+  eyeCurrent = deg;
+}
+void eyelidWrite(int deg) {
+  servo_6.write(deg);
+  servo_11.write(deg);
+}
+
+// ---------- 平滑转眼球到目标（阻塞式，3°/30ms）----------
+void smoothEye(int target) {
+  while (eyeCurrent != target) {
+    if (eyeCurrent < target) {
+      eyeCurrent += EYE_STEP_DEG;
+      if (eyeCurrent > target) eyeCurrent = target;
+    } else {
+      eyeCurrent -= EYE_STEP_DEG;
+      if (eyeCurrent < target) eyeCurrent = target;
+    }
+    eyeBallWrite(eyeCurrent);
+    delay(EYE_STEP_MS);
+  }
+}
+
+// ---------- 眨眼一次：120°→0°→120°，60 步 × 20ms ≈ 1.20s ----------
+void blinkOnce() {
+  for (int a = LID_OPEN_ANGLE - LID_STEP_DEG; a >= LID_CLOSE_ANGLE; a -= LID_STEP_DEG) {
+    eyelidWrite(a);
+    delay(LID_STEP_MS);
+  }
+  for (int a = LID_CLOSE_ANGLE + LID_STEP_DEG; a <= LID_OPEN_ANGLE; a += LID_STEP_DEG) {
+    eyelidWrite(a);
+    delay(LID_STEP_MS);
+  }
+}
+
+void setup() {
+  servo_4.attach(4);
+  servo_8.attach(8);
+  servo_6.attach(6);
+  servo_11.attach(11);
+
+  pinMode(LED_PIN_1, OUTPUT);
+  pinMode(LED_PIN_2, OUTPUT);
+
+  eyeBallWrite(EYE_CEN);
+  eyelidWrite(LID_OPEN_ANGLE);
+  digitalWrite(LED_PIN_1, LOW);
+  digitalWrite(LED_PIN_2, LOW);
+
+  delay(500);
+}
+
+void loop() {
+  static int roundCount = 0;
+  if (MAX_ROUND > 0 && roundCount >= MAX_ROUND) return;  // 跑满 100 轮后停住
+  roundCount++;
+
+  digitalWrite(LED_PIN_1, HIGH);
+  digitalWrite(LED_PIN_2, HIGH);
+
+  smoothEye(EYE_DEMO_L);       // 眼球平滑左扫 35°
+  delay(PAUSE);                // 停 400ms
+  smoothEye(EYE_DEMO_R);       // 眼球平滑右扫 135°
+  delay(PAUSE);                // 停 400ms
+  smoothEye(EYE_CEN);          // 眼球回中 85°
+  blinkOnce();                 // 眨眼一次（120°→0°→120°，约 1.20s）
+  delay(ROUND_HOLD_MS);        // 睁眼停 1.6s → 下一轮
+}

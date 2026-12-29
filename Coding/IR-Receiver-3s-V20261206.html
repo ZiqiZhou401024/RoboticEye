@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IR Receiver-3s-V20261206.txt</title>
+<style>
+  :root {
+    --bg: #f5f7fa; --panel: #ffffff; --border: #dfe4ec; --text: #24292f;
+    --muted: #6b7785; --ln: #9aa5b1; --gutter: #f8fafc;
+    --comment: #6a737d; --string: #0a7d43; --pre: #a626a4;
+    --keyword: #0048b5; --api: #0b7285; --num: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+          box-shadow: 0 2px 10px rgba(20,30,50,.05); overflow: hidden; }
+  header { padding: 18px 22px; border-bottom: 1px solid var(--border);
+           display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  h1 { margin: 0; font-size: 18px; font-weight: 650; word-break: break-all; }
+  .meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; }
+  .meta span { display: inline-flex; align-items: center; gap: 5px; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px;
+           font-weight: 600; background: #e8f1ff; color: #1d5fbf; }
+  .badge.py { background: #fff4d6; color: #9a6700; }
+  .actions { margin-left: auto; display: flex; gap: 8px; }
+  button { font: inherit; font-size: 13px; padding: 6px 13px; border-radius: 6px;
+           border: 1px solid var(--border); background: #fff; color: var(--text);
+           cursor: pointer; transition: background .15s, border-color .15s; }
+  button:hover { background: #f0f4f9; border-color: #c5cfdc; }
+  button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  button.primary:hover { background: #1d4ed8; }
+  .codebox { overflow-x: auto; padding: 12px 0; background: var(--panel); }
+  .codebox.wrap-lines .code { white-space: pre-wrap; word-break: break-word; }
+  .line { display: flex; min-height: 20px; line-height: 20px;
+          font-family: Consolas, "Cascadia Code", "Source Code Pro", "Microsoft YaHei", monospace;
+          font-size: 13.5px; }
+  .line:hover { background: #f4f8ff; }
+  .ln { flex: 0 0 56px; text-align: right; padding-right: 16px; color: var(--ln);
+        user-select: none; background: var(--gutter); border-right: 1px solid var(--border);
+        margin-right: 14px; }
+  .code { white-space: pre; padding-right: 24px; }
+  .tok-comment { color: var(--comment); font-style: italic; }
+  .tok-string { color: var(--string); }
+  .tok-pre { color: var(--pre); }
+  .tok-keyword { color: var(--keyword); font-weight: 600; }
+  .tok-api { color: var(--api); }
+  .tok-num { color: var(--num); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <header>
+      <div>
+        <h1>IR Receiver-3s-V20261206.txt</h1>
+        <div class="meta">
+          <span class="badge ">Arduino / C++</span>
+          <span>343 行</span>
+          <span>13456 字节</span>
+          <span>导出于 2026-12-26 21:34</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="wrapBtn" type="button">自动换行</button>
+        <button id="copyBtn" class="primary" type="button">复制全部代码</button>
+      </div>
+    </header>
+    <div class="codebox" id="codebox">
+<div class="line"><span class="ln">1</span><span class="code"><span class="tok-pre">#include &lt;Servo.h&gt; 眼球左右扫动 + 眼睑眨眼，单次眨眼约 1.2 秒 → 停 3 秒 → 再眨，共100 轮</span></span></div>
+<div class="line"><span class="ln">2</span><span class="code"><span class="tok-pre">#include &lt;IRremote.h&gt;</span></span></div>
+<div class="line"><span class="ln">3</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">4</span><span class="code"><span class="tok-comment">// ========= 对象与引脚（IRremote 2.x 写法）=========</span></span></div>
+<div class="line"><span class="ln">5</span><span class="code"><span class="tok-api">IRrecv</span> irrecv(<span class="tok-num">12</span>);          <span class="tok-comment">// 红外接收头 OUT → D12</span></span></div>
+<div class="line"><span class="ln">6</span><span class="code"><span class="tok-api">decode_results</span> results;</span></div>
+<div class="line"><span class="ln">7</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">8</span><span class="code"><span class="tok-api">Servo</span> servo_2, servo_3, servo_4, servo_6, servo_8, servo_11;</span></div>
+<div class="line"><span class="ln">9</span><span class="code"><span class="tok-pre">#define LASER_PIN_1     A1</span></span></div>
+<div class="line"><span class="ln">10</span><span class="code"><span class="tok-pre">#define LASER_PIN_2     A2</span></span></div>
+<div class="line"><span class="ln">11</span><span class="code"><span class="tok-pre">#define LASER_PIN_3     A3</span></span></div>
+<div class="line"><span class="ln">12</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">13</span><span class="code"><span class="tok-comment">// ===== 按键编码（IRremote 2.x：FF + 命令 + 命令反码）=====</span></span></div>
+<div class="line"><span class="ln">14</span><span class="code"><span class="tok-comment">// D / A / B 为同款 21 键 NEC 遥控器推算值，每键兼容两种字节序，只要能对上一种即可用。</span></span></div>
+<div class="line"><span class="ln">15</span><span class="code"><span class="tok-pre">#define KEY_D1  0xFF44BB   // D 键：开（启动自动演示）</span></span></div>
+<div class="line"><span class="ln">16</span><span class="code"><span class="tok-pre">#define KEY_D2  0xFF22DD   // D 键（另一字节序）</span></span></div>
+<div class="line"><span class="ln">17</span><span class="code"><span class="tok-pre">#define KEY_A1  0xFF45BA   // A 键：关（停止一切并回中）</span></span></div>
+<div class="line"><span class="ln">18</span><span class="code"><span class="tok-pre">#define KEY_A2  0xFFA25D   // A 键（另一字节序）</span></span></div>
+<div class="line"><span class="ln">19</span><span class="code"><span class="tok-pre">#define KEY_B1  0xFF46B9   // B 键：开上下转动（servo_6 俯仰）</span></span></div>
+<div class="line"><span class="ln">20</span><span class="code"><span class="tok-pre">#define KEY_B2  0xFF629D   // B 键（另一字节序）</span></span></div>
+<div class="line"><span class="ln">21</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">22</span><span class="code"><span class="tok-pre">#define KEY1    0xFF0CF3   // 1 眨眼 → 回中</span></span></div>
+<div class="line"><span class="ln">23</span><span class="code"><span class="tok-pre">#define KEY4    0xFF08F7   // 4 闭眼 → 保持 → 自动睁开 → 回中</span></span></div>
+<div class="line"><span class="ln">24</span><span class="code"><span class="tok-pre">#define KEY2    0xFF18E7   // 2 亮激光</span></span></div>
+<div class="line"><span class="ln">25</span><span class="code"><span class="tok-pre">#define KEY5    0xFF1CE3   // 5 灭激光</span></span></div>
+<div class="line"><span class="ln">26</span><span class="code"><span class="tok-comment">// 原 3 / 6 键左右转动已按要求删除</span></span></div>
+<div class="line"><span class="ln">27</span><span class="code"><span class="tok-comment">// ==================================</span></span></div>
+<div class="line"><span class="ln">28</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">29</span><span class="code"><span class="tok-comment">// ===== 状态机 =====</span></span></div>
+<div class="line"><span class="ln">30</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_IDLE         = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">31</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_BLINK_OPEN   = <span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">32</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_BLINK_CLOSE  = <span class="tok-num">2</span>;</span></div>
+<div class="line"><span class="ln">33</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_CLOSED_HOLD  = <span class="tok-num">3</span>;</span></div>
+<div class="line"><span class="ln">34</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_UPDOWN       = <span class="tok-num">4</span>;   <span class="tok-comment">// B 键：servo_6 上下（俯仰）往复</span></span></div>
+<div class="line"><span class="ln">35</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_LOOK_LEFT    = <span class="tok-num">5</span>;</span></div>
+<div class="line"><span class="ln">36</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_WAIT_L       = <span class="tok-num">6</span>;</span></div>
+<div class="line"><span class="ln">37</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_BACK_CENTER1 = <span class="tok-num">7</span>;</span></div>
+<div class="line"><span class="ln">38</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_BLINK1       = <span class="tok-num">8</span>;</span></div>
+<div class="line"><span class="ln">39</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_LOOK_RIGHT   = <span class="tok-num">9</span>;</span></div>
+<div class="line"><span class="ln">40</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_WAIT_R       = <span class="tok-num">10</span>;</span></div>
+<div class="line"><span class="ln">41</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_BACK_CENTER2 = <span class="tok-num">11</span>;</span></div>
+<div class="line"><span class="ln">42</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_BLINK2       = <span class="tok-num">12</span>;</span></div>
+<div class="line"><span class="ln">43</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_SCAN_L       = <span class="tok-num">13</span>;</span></div>
+<div class="line"><span class="ln">44</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_WAIT_SL      = <span class="tok-num">14</span>;</span></div>
+<div class="line"><span class="ln">45</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_SCAN_R       = <span class="tok-num">15</span>;</span></div>
+<div class="line"><span class="ln">46</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_WAIT_SR      = <span class="tok-num">16</span>;</span></div>
+<div class="line"><span class="ln">47</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_BACK_CENTER3 = <span class="tok-num">17</span>;</span></div>
+<div class="line"><span class="ln">48</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_BLINK3       = <span class="tok-num">18</span>;</span></div>
+<div class="line"><span class="ln">49</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_ROUND_HOLD   = <span class="tok-num">19</span>;   <span class="tok-comment">// D 键第 3 次眨眼后：睁眼保持 3 秒</span></span></div>
+<div class="line"><span class="ln">50</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_HOLD1        = <span class="tok-num">20</span>;   <span class="tok-comment">// D 键第 1 次眨眼后：睁眼保持 3 秒</span></span></div>
+<div class="line"><span class="ln">51</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">uint8_t</span> STAGE_HOLD2        = <span class="tok-num">21</span>;   <span class="tok-comment">// D 键第 2 次眨眼后：睁眼保持 3 秒</span></span></div>
+<div class="line"><span class="ln">52</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">53</span><span class="code"><span class="tok-keyword">uint8_t</span>  animStage  = STAGE_IDLE;</span></div>
+<div class="line"><span class="ln">54</span><span class="code"><span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> stageTimer = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">55</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> PAUSE = <span class="tok-num">400</span>;</span></div>
+<div class="line"><span class="ln">56</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> CLOSE_HOLD_MS = <span class="tok-num">600</span>;   <span class="tok-comment">// 4 键闭眼保持时间</span></span></div>
+<div class="line"><span class="ln">57</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> ROUND_HOLD_MS = <span class="tok-num">3000</span>;   <span class="tok-comment">// 眨眼后睁眼保持 3 秒（D/B 共用；开场不停）</span></span></div>
+<div class="line"><span class="ln">58</span><span class="code"><span class="tok-comment">// ===== 眼睑/上下开合共用参数（D 键眼睑 与 B 键 servo_6 完全一致）=====</span></span></div>
+<div class="line"><span class="ln">59</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">int</span>  LID_OPEN_ANGLE  = <span class="tok-num">120</span>;            <span class="tok-comment">// 打开角度</span></span></div>
+<div class="line"><span class="ln">60</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">int</span>  LID_CLOSE_ANGLE = <span class="tok-num">0</span>;              <span class="tok-comment">// 闭上角度</span></span></div>
+<div class="line"><span class="ln">61</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> LID_STEP_MS = <span class="tok-num">5</span>;         <span class="tok-comment">// 每 5ms 走 1°（D 键眼睑与 B 键 servo_6 同步加快，保持一致）</span></span></div>
+<div class="line"><span class="ln">62</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> LID_HOLD_MS = ROUND_HOLD_MS; <span class="tok-comment">// 睁眼保持 3 秒（与 D 键眨眼后停留共用）</span></span></div>
+<div class="line"><span class="ln">63</span><span class="code"><span class="tok-keyword">int</span>  eyeCurrent = <span class="tok-num">90</span>, blinkAngle = LID_OPEN_ANGLE, loopCount = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">64</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">int</span> MAX_ROUND = <span class="tok-num">100</span>;                 <span class="tok-comment">// D 键自动演示 100 次</span></span></div>
+<div class="line"><span class="ln">65</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">66</span><span class="code"><span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> smoothTmr = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">67</span><span class="code"><span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> blinkTmr  = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">68</span><span class="code"><span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> udTmr     = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">69</span><span class="code"><span class="tok-keyword">int</span>  blinkDir = -<span class="tok-num">1</span>;                        <span class="tok-comment">// D 键眼睑眨眼方向：-1=闭，1=睁</span></span></div>
+<div class="line"><span class="ln">70</span><span class="code"><span class="tok-keyword">int</span>  udBlinkAngle = LID_OPEN_ANGLE;        <span class="tok-comment">// B 键 servo_6 眨眼当前角度（独立于眼睑）</span></span></div>
+<div class="line"><span class="ln">71</span><span class="code"><span class="tok-keyword">int</span>  udBlinkDir = -<span class="tok-num">1</span>;                      <span class="tok-comment">// B 键 servo_6 眨眼方向：-1=闭，1=睁</span></span></div>
+<div class="line"><span class="ln">72</span><span class="code"><span class="tok-keyword">uint8_t</span> udBlinkCount = <span class="tok-num">0</span>;                  <span class="tok-comment">// B 键已眨眼次数（每眨 1 次就停 3 秒）</span></span></div>
+<div class="line"><span class="ln">73</span><span class="code"><span class="tok-keyword">uint8_t</span> udPhase = <span class="tok-num">0</span>;                       <span class="tok-comment">// B 键子状态：0=眨眼中，1=睁眼保持3秒</span></span></div>
+<div class="line"><span class="ln">74</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">75</span><span class="code"><span class="tok-comment">// ---------- 底层动作 ----------</span></span></div>
+<div class="line"><span class="ln">76</span><span class="code"><span class="tok-keyword">void</span> laserOn() {</span></div>
+<div class="line"><span class="ln">77</span><span class="code">  <span class="tok-api">digitalWrite</span>(LASER_PIN_1, <span class="tok-api">HIGH</span>);</span></div>
+<div class="line"><span class="ln">78</span><span class="code">  <span class="tok-api">digitalWrite</span>(LASER_PIN_2, <span class="tok-api">HIGH</span>);</span></div>
+<div class="line"><span class="ln">79</span><span class="code">  <span class="tok-api">digitalWrite</span>(LASER_PIN_3, <span class="tok-api">HIGH</span>);</span></div>
+<div class="line"><span class="ln">80</span><span class="code">}</span></div>
+<div class="line"><span class="ln">81</span><span class="code"><span class="tok-keyword">void</span> laserOff() {</span></div>
+<div class="line"><span class="ln">82</span><span class="code">  <span class="tok-api">digitalWrite</span>(LASER_PIN_1, <span class="tok-api">LOW</span>);</span></div>
+<div class="line"><span class="ln">83</span><span class="code">  <span class="tok-api">digitalWrite</span>(LASER_PIN_2, <span class="tok-api">LOW</span>);</span></div>
+<div class="line"><span class="ln">84</span><span class="code">  <span class="tok-api">digitalWrite</span>(LASER_PIN_3, <span class="tok-api">LOW</span>);</span></div>
+<div class="line"><span class="ln">85</span><span class="code">}</span></div>
+<div class="line"><span class="ln">86</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">87</span><span class="code"><span class="tok-keyword">void</span> eyeBallWrite(<span class="tok-keyword">int</span> deg) {               <span class="tok-comment">// 眼球左右：舵机 2/4/8</span></span></div>
+<div class="line"><span class="ln">88</span><span class="code">  servo_2.<span class="tok-api">write</span>(deg); servo_4.<span class="tok-api">write</span>(deg); servo_8.<span class="tok-api">write</span>(deg);</span></div>
+<div class="line"><span class="ln">89</span><span class="code">  eyeCurrent = deg;</span></div>
+<div class="line"><span class="ln">90</span><span class="code">}</span></div>
+<div class="line"><span class="ln">91</span><span class="code"><span class="tok-keyword">void</span> eyelidWrite(<span class="tok-keyword">int</span> deg) {                <span class="tok-comment">// 眼睑：舵机 3/6/11</span></span></div>
+<div class="line"><span class="ln">92</span><span class="code">  servo_3.<span class="tok-api">write</span>(deg); servo_6.<span class="tok-api">write</span>(deg); servo_11.<span class="tok-api">write</span>(deg);</span></div>
+<div class="line"><span class="ln">93</span><span class="code">}</span></div>
+<div class="line"><span class="ln">94</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">95</span><span class="code"><span class="tok-comment">// ---------- 平滑转眼球（自动演示用）----------</span></span></div>
+<div class="line"><span class="ln">96</span><span class="code"><span class="tok-keyword">bool</span> smoothEye(<span class="tok-keyword">int</span> target, <span class="tok-keyword">int</span> step, <span class="tok-keyword">int</span> spd) {</span></div>
+<div class="line"><span class="ln">97</span><span class="code">  <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - smoothTmr &lt; (<span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span>)spd) <span class="tok-keyword">return</span> <span class="tok-keyword">false</span>;</span></div>
+<div class="line"><span class="ln">98</span><span class="code">  smoothTmr = <span class="tok-api">millis</span>();</span></div>
+<div class="line"><span class="ln">99</span><span class="code">  <span class="tok-keyword">if</span> (eyeCurrent &lt; target) {</span></div>
+<div class="line"><span class="ln">100</span><span class="code">    eyeCurrent += step;</span></div>
+<div class="line"><span class="ln">101</span><span class="code">    <span class="tok-keyword">if</span> (eyeCurrent &gt; target) eyeCurrent = target;</span></div>
+<div class="line"><span class="ln">102</span><span class="code">  } <span class="tok-keyword">else</span> <span class="tok-keyword">if</span> (eyeCurrent &gt; target) {</span></div>
+<div class="line"><span class="ln">103</span><span class="code">    eyeCurrent -= step;</span></div>
+<div class="line"><span class="ln">104</span><span class="code">    <span class="tok-keyword">if</span> (eyeCurrent &lt; target) eyeCurrent = target;</span></div>
+<div class="line"><span class="ln">105</span><span class="code">  }</span></div>
+<div class="line"><span class="ln">106</span><span class="code">  eyeBallWrite(eyeCurrent);</span></div>
+<div class="line"><span class="ln">107</span><span class="code">  <span class="tok-keyword">return</span> eyeCurrent == target;</span></div>
+<div class="line"><span class="ln">108</span><span class="code">}</span></div>
+<div class="line"><span class="ln">109</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">110</span><span class="code"><span class="tok-comment">// ---------- B 键：servo_6 眨眼，动作与 D 键眼睑 blinkOnce() 一模一样 ----------</span></span></div>
+<div class="line"><span class="ln">111</span><span class="code"><span class="tok-comment">// 顺序：睁(120°)→闭(0°)→睁(120°)=1 次眨眼；每眨 1 次 → 睁眼保持 3 秒 → 再眨，往复</span></span></div>
+<div class="line"><span class="ln">112</span><span class="code"><span class="tok-comment">// 速度：每 5ms 走 1°（与 D 键眼睑完全相同）；只驱动 6 号舵机，眼球与 3/11 不动</span></span></div>
+<div class="line"><span class="ln">113</span><span class="code"><span class="tok-keyword">bool</span> udBlinkOnce() {</span></div>
+<div class="line"><span class="ln">114</span><span class="code">  <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - udTmr &lt; LID_STEP_MS) <span class="tok-keyword">return</span> <span class="tok-keyword">false</span>;</span></div>
+<div class="line"><span class="ln">115</span><span class="code">  udTmr = <span class="tok-api">millis</span>();</span></div>
+<div class="line"><span class="ln">116</span><span class="code">  udBlinkAngle += udBlinkDir;</span></div>
+<div class="line"><span class="ln">117</span><span class="code">  <span class="tok-keyword">if</span> (udBlinkAngle &lt;= LID_CLOSE_ANGLE) {</span></div>
+<div class="line"><span class="ln">118</span><span class="code">    udBlinkAngle = LID_CLOSE_ANGLE;</span></div>
+<div class="line"><span class="ln">119</span><span class="code">    udBlinkDir = <span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">120</span><span class="code">  } <span class="tok-keyword">else</span> <span class="tok-keyword">if</span> (udBlinkAngle &gt;= LID_OPEN_ANGLE) {</span></div>
+<div class="line"><span class="ln">121</span><span class="code">    udBlinkAngle = LID_OPEN_ANGLE;</span></div>
+<div class="line"><span class="ln">122</span><span class="code">    udBlinkDir = -<span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">123</span><span class="code">    servo_6.<span class="tok-api">write</span>(LID_OPEN_ANGLE);</span></div>
+<div class="line"><span class="ln">124</span><span class="code">    <span class="tok-keyword">return</span> <span class="tok-keyword">true</span>;                           <span class="tok-comment">// 完成一次眨眼</span></span></div>
+<div class="line"><span class="ln">125</span><span class="code">  }</span></div>
+<div class="line"><span class="ln">126</span><span class="code">  servo_6.<span class="tok-api">write</span>(udBlinkAngle);</span></div>
+<div class="line"><span class="ln">127</span><span class="code">  <span class="tok-keyword">return</span> <span class="tok-keyword">false</span>;</span></div>
+<div class="line"><span class="ln">128</span><span class="code">}</span></div>
+<div class="line"><span class="ln">129</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">130</span><span class="code"><span class="tok-keyword">void</span> updateUpDown() {</span></div>
+<div class="line"><span class="ln">131</span><span class="code">  <span class="tok-keyword">if</span> (udPhase == <span class="tok-num">1</span>) {                      <span class="tok-comment">// 睁眼保持 3 秒（停在 120°）</span></span></div>
+<div class="line"><span class="ln">132</span><span class="code">    <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - stageTimer &gt;= LID_HOLD_MS) {</span></div>
+<div class="line"><span class="ln">133</span><span class="code">      udBlinkCount = <span class="tok-num">0</span>;                    <span class="tok-comment">// 准备下一次眨眼</span></span></div>
+<div class="line"><span class="ln">134</span><span class="code">      udPhase = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">135</span><span class="code">    }</span></div>
+<div class="line"><span class="ln">136</span><span class="code">    <span class="tok-keyword">return</span>;</span></div>
+<div class="line"><span class="ln">137</span><span class="code">  }</span></div>
+<div class="line"><span class="ln">138</span><span class="code">  <span class="tok-keyword">if</span> (udBlinkOnce()) {                     <span class="tok-comment">// 每完成一次眨眼</span></span></div>
+<div class="line"><span class="ln">139</span><span class="code">    udBlinkCount++;</span></div>
+<div class="line"><span class="ln">140</span><span class="code">    <span class="tok-keyword">if</span> (udBlinkCount &gt;= <span class="tok-num">1</span>) {               <span class="tok-comment">// 每眨 1 次就睁眼停 3 秒（与 D 键一致）</span></span></div>
+<div class="line"><span class="ln">141</span><span class="code">      servo_6.<span class="tok-api">write</span>(LID_OPEN_ANGLE);</span></div>
+<div class="line"><span class="ln">142</span><span class="code">      udPhase = <span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">143</span><span class="code">      stageTimer = <span class="tok-api">millis</span>();</span></div>
+<div class="line"><span class="ln">144</span><span class="code">    }</span></div>
+<div class="line"><span class="ln">145</span><span class="code">  }</span></div>
+<div class="line"><span class="ln">146</span><span class="code">}</span></div>
+<div class="line"><span class="ln">147</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">148</span><span class="code"><span class="tok-comment">// ---------- 眨眼一次 ----------</span></span></div>
+<div class="line"><span class="ln">149</span><span class="code"><span class="tok-keyword">bool</span> blinkOnce() {</span></div>
+<div class="line"><span class="ln">150</span><span class="code">  <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - blinkTmr &lt; LID_STEP_MS) <span class="tok-keyword">return</span> <span class="tok-keyword">false</span>;</span></div>
+<div class="line"><span class="ln">151</span><span class="code">  blinkTmr = <span class="tok-api">millis</span>();</span></div>
+<div class="line"><span class="ln">152</span><span class="code">  blinkAngle += blinkDir;</span></div>
+<div class="line"><span class="ln">153</span><span class="code">  <span class="tok-keyword">if</span> (blinkAngle &lt;= LID_CLOSE_ANGLE) {</span></div>
+<div class="line"><span class="ln">154</span><span class="code">    blinkAngle = LID_CLOSE_ANGLE;</span></div>
+<div class="line"><span class="ln">155</span><span class="code">    blinkDir = <span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">156</span><span class="code">  } <span class="tok-keyword">else</span> <span class="tok-keyword">if</span> (blinkAngle &gt;= LID_OPEN_ANGLE) {</span></div>
+<div class="line"><span class="ln">157</span><span class="code">    blinkAngle = LID_OPEN_ANGLE;</span></div>
+<div class="line"><span class="ln">158</span><span class="code">    blinkDir = -<span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">159</span><span class="code">    eyelidWrite(LID_OPEN_ANGLE);</span></div>
+<div class="line"><span class="ln">160</span><span class="code">    <span class="tok-keyword">return</span> <span class="tok-keyword">true</span>;</span></div>
+<div class="line"><span class="ln">161</span><span class="code">  }</span></div>
+<div class="line"><span class="ln">162</span><span class="code">  eyelidWrite(blinkAngle);</span></div>
+<div class="line"><span class="ln">163</span><span class="code">  <span class="tok-keyword">return</span> <span class="tok-keyword">false</span>;</span></div>
+<div class="line"><span class="ln">164</span><span class="code">}</span></div>
+<div class="line"><span class="ln">165</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">166</span><span class="code"><span class="tok-keyword">void</span> setStage(<span class="tok-keyword">uint8_t</span> s) {</span></div>
+<div class="line"><span class="ln">167</span><span class="code">  animStage = s;</span></div>
+<div class="line"><span class="ln">168</span><span class="code">  stageTimer = <span class="tok-api">millis</span>();</span></div>
+<div class="line"><span class="ln">169</span><span class="code">}</span></div>
+<div class="line"><span class="ln">170</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">171</span><span class="code"><span class="tok-keyword">void</span> stopAll() {                            <span class="tok-comment">// 停止一切并复位</span></span></div>
+<div class="line"><span class="ln">172</span><span class="code">  setStage(STAGE_IDLE);</span></div>
+<div class="line"><span class="ln">173</span><span class="code">  loopCount  = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">174</span><span class="code">  smoothTmr  = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">175</span><span class="code">  blinkTmr   = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">176</span><span class="code">  blinkDir   = -<span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">177</span><span class="code">}</span></div>
+<div class="line"><span class="ln">178</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">179</span><span class="code"><span class="tok-comment">// 自动演示期间返回 true，手动键不抢占（B 上下转动与 A 关不受此限制）</span></span></div>
+<div class="line"><span class="ln">180</span><span class="code"><span class="tok-keyword">bool</span> isAuto() {</span></div>
+<div class="line"><span class="ln">181</span><span class="code">  <span class="tok-keyword">return</span> animStage == STAGE_LOOK_LEFT    || animStage == STAGE_WAIT_L    ||</span></div>
+<div class="line"><span class="ln">182</span><span class="code">         animStage == STAGE_BACK_CENTER1 || animStage == STAGE_BLINK1    ||</span></div>
+<div class="line"><span class="ln">183</span><span class="code">         animStage == STAGE_LOOK_RIGHT   || animStage == STAGE_WAIT_R    ||</span></div>
+<div class="line"><span class="ln">184</span><span class="code">         animStage == STAGE_BACK_CENTER2 || animStage == STAGE_BLINK2    ||</span></div>
+<div class="line"><span class="ln">185</span><span class="code">         animStage == STAGE_SCAN_L       || animStage == STAGE_WAIT_SL   ||</span></div>
+<div class="line"><span class="ln">186</span><span class="code">         animStage == STAGE_SCAN_R       || animStage == STAGE_WAIT_SR   ||</span></div>
+<div class="line"><span class="ln">187</span><span class="code">         animStage == STAGE_BACK_CENTER3 || animStage == STAGE_BLINK3   ||</span></div>
+<div class="line"><span class="ln">188</span><span class="code">         animStage == STAGE_ROUND_HOLD   || animStage == STAGE_HOLD1    ||</span></div>
+<div class="line"><span class="ln">189</span><span class="code">         animStage == STAGE_HOLD2;</span></div>
+<div class="line"><span class="ln">190</span><span class="code">}</span></div>
+<div class="line"><span class="ln">191</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">192</span><span class="code"><span class="tok-comment">// ---------- 状态机 ----------</span></span></div>
+<div class="line"><span class="ln">193</span><span class="code"><span class="tok-keyword">void</span> animUpdate() {</span></div>
+<div class="line"><span class="ln">194</span><span class="code">  <span class="tok-keyword">if</span> (animStage == STAGE_IDLE) <span class="tok-keyword">return</span>;</span></div>
+<div class="line"><span class="ln">195</span><span class="code">  <span class="tok-keyword">switch</span> (animStage) {</span></div>
+<div class="line"><span class="ln">196</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">197</span><span class="code">    <span class="tok-comment">// ===== B 键：servo_6 上下往复，一直运行到按 A 关 =====</span></span></div>
+<div class="line"><span class="ln">198</span><span class="code">    <span class="tok-keyword">case</span> STAGE_UPDOWN: updateUpDown(); <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">199</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">200</span><span class="code">    <span class="tok-comment">// ===== 1：眨眼一次（闭→开）后，眼球回中 =====</span></span></div>
+<div class="line"><span class="ln">201</span><span class="code">    <span class="tok-keyword">case</span> STAGE_BLINK_OPEN:</span></div>
+<div class="line"><span class="ln">202</span><span class="code">      <span class="tok-keyword">if</span> (blinkOnce()) {</span></div>
+<div class="line"><span class="ln">203</span><span class="code">        eyeBallWrite(<span class="tok-num">90</span>);</span></div>
+<div class="line"><span class="ln">204</span><span class="code">        stopAll();</span></div>
+<div class="line"><span class="ln">205</span><span class="code">      }</span></div>
+<div class="line"><span class="ln">206</span><span class="code">      <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">207</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">208</span><span class="code">    <span class="tok-comment">// ===== 4：闭眼 → 保持 → 自动睁开 → 眼球回中 =====</span></span></div>
+<div class="line"><span class="ln">209</span><span class="code">    <span class="tok-keyword">case</span> STAGE_BLINK_CLOSE:</span></div>
+<div class="line"><span class="ln">210</span><span class="code">      eyelidWrite(LID_CLOSE_ANGLE);</span></div>
+<div class="line"><span class="ln">211</span><span class="code">      blinkDir = <span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">212</span><span class="code">      setStage(STAGE_CLOSED_HOLD);</span></div>
+<div class="line"><span class="ln">213</span><span class="code">      <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">214</span><span class="code">    <span class="tok-keyword">case</span> STAGE_CLOSED_HOLD:</span></div>
+<div class="line"><span class="ln">215</span><span class="code">      <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - stageTimer &gt;= CLOSE_HOLD_MS) {</span></div>
+<div class="line"><span class="ln">216</span><span class="code">        blinkAngle = LID_CLOSE_ANGLE;</span></div>
+<div class="line"><span class="ln">217</span><span class="code">        blinkDir = <span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">218</span><span class="code">        setStage(STAGE_BLINK_OPEN);</span></div>
+<div class="line"><span class="ln">219</span><span class="code">      }</span></div>
+<div class="line"><span class="ln">220</span><span class="code">      <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">221</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">222</span><span class="code">    <span class="tok-comment">// ===== D 键：自动演示 100 次（开场不停，每眨一次眼后睁眼停 3 秒）=====</span></span></div>
+<div class="line"><span class="ln">223</span><span class="code">    <span class="tok-keyword">case</span> STAGE_LOOK_LEFT:    <span class="tok-keyword">if</span> (smoothEye(<span class="tok-num">10</span>, <span class="tok-num">4</span>, <span class="tok-num">15</span>))  setStage(STAGE_WAIT_L);       <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">224</span><span class="code">    <span class="tok-keyword">case</span> STAGE_WAIT_L:       <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - stageTimer &gt;= PAUSE) setStage(STAGE_BACK_CENTER1); <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">225</span><span class="code">    <span class="tok-keyword">case</span> STAGE_BACK_CENTER1: <span class="tok-keyword">if</span> (smoothEye(<span class="tok-num">90</span>, <span class="tok-num">4</span>, <span class="tok-num">15</span>)) { blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK1); } <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">226</span><span class="code">    <span class="tok-keyword">case</span> STAGE_BLINK1:       <span class="tok-keyword">if</span> (blinkOnce()) setStage(STAGE_HOLD1);                 <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">227</span><span class="code">    <span class="tok-keyword">case</span> STAGE_HOLD1:        <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - stageTimer &gt;= LID_HOLD_MS) setStage(STAGE_LOOK_RIGHT); <span class="tok-keyword">break</span>; <span class="tok-comment">// 眨后停 3 秒</span></span></div>
+<div class="line"><span class="ln">228</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">229</span><span class="code">    <span class="tok-keyword">case</span> STAGE_LOOK_RIGHT:   <span class="tok-keyword">if</span> (smoothEye(<span class="tok-num">170</span>, <span class="tok-num">4</span>, <span class="tok-num">15</span>)) setStage(STAGE_WAIT_R);       <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">230</span><span class="code">    <span class="tok-keyword">case</span> STAGE_WAIT_R:       <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - stageTimer &gt;= PAUSE) setStage(STAGE_BACK_CENTER2); <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">231</span><span class="code">    <span class="tok-keyword">case</span> STAGE_BACK_CENTER2: <span class="tok-keyword">if</span> (smoothEye(<span class="tok-num">90</span>, <span class="tok-num">4</span>, <span class="tok-num">15</span>)) { blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK2); } <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">232</span><span class="code">    <span class="tok-keyword">case</span> STAGE_BLINK2:       <span class="tok-keyword">if</span> (blinkOnce()) setStage(STAGE_HOLD2);                 <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">233</span><span class="code">    <span class="tok-keyword">case</span> STAGE_HOLD2:        <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - stageTimer &gt;= LID_HOLD_MS) setStage(STAGE_SCAN_L);    <span class="tok-keyword">break</span>; <span class="tok-comment">// 眨后停 3 秒</span></span></div>
+<div class="line"><span class="ln">234</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">235</span><span class="code">    <span class="tok-keyword">case</span> STAGE_SCAN_L:       <span class="tok-keyword">if</span> (smoothEye(<span class="tok-num">10</span>, <span class="tok-num">4</span>, <span class="tok-num">15</span>))  setStage(STAGE_WAIT_SL);      <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">236</span><span class="code">    <span class="tok-keyword">case</span> STAGE_WAIT_SL:      <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - stageTimer &gt;= PAUSE) setStage(STAGE_BACK_CENTER3); <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">237</span><span class="code">    <span class="tok-keyword">case</span> STAGE_SCAN_R:       <span class="tok-keyword">if</span> (smoothEye(<span class="tok-num">170</span>, <span class="tok-num">4</span>, <span class="tok-num">15</span>)) setStage(STAGE_WAIT_SR);      <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">238</span><span class="code">    <span class="tok-keyword">case</span> STAGE_WAIT_SR:      <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - stageTimer &gt;= PAUSE) setStage(STAGE_BACK_CENTER3); <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">239</span><span class="code">    <span class="tok-keyword">case</span> STAGE_BACK_CENTER3: <span class="tok-keyword">if</span> (smoothEye(<span class="tok-num">90</span>, <span class="tok-num">4</span>, <span class="tok-num">15</span>)) { blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK3); } <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">240</span><span class="code">    <span class="tok-keyword">case</span> STAGE_BLINK3:</span></div>
+<div class="line"><span class="ln">241</span><span class="code">      <span class="tok-keyword">if</span> (blinkOnce()) {</span></div>
+<div class="line"><span class="ln">242</span><span class="code">        loopCount++;</span></div>
+<div class="line"><span class="ln">243</span><span class="code">        eyelidWrite(LID_OPEN_ANGLE);      <span class="tok-comment">// 一轮结束，眼睑睁开</span></span></div>
+<div class="line"><span class="ln">244</span><span class="code">        <span class="tok-keyword">if</span> (loopCount &gt;= MAX_ROUND) {</span></div>
+<div class="line"><span class="ln">245</span><span class="code">          stopAll();</span></div>
+<div class="line"><span class="ln">246</span><span class="code">          blinkAngle = LID_OPEN_ANGLE;</span></div>
+<div class="line"><span class="ln">247</span><span class="code">          eyelidWrite(LID_OPEN_ANGLE);</span></div>
+<div class="line"><span class="ln">248</span><span class="code">        } <span class="tok-keyword">else</span> {</span></div>
+<div class="line"><span class="ln">249</span><span class="code">          setStage(STAGE_ROUND_HOLD);    <span class="tok-comment">// 第 3 次眨眼后睁眼停 3 秒</span></span></div>
+<div class="line"><span class="ln">250</span><span class="code">        }</span></div>
+<div class="line"><span class="ln">251</span><span class="code">      }</span></div>
+<div class="line"><span class="ln">252</span><span class="code">      <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">253</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">254</span><span class="code">    <span class="tok-keyword">case</span> STAGE_ROUND_HOLD:               <span class="tok-comment">// 眨后停留 3 秒，再进入下一轮</span></span></div>
+<div class="line"><span class="ln">255</span><span class="code">      <span class="tok-keyword">if</span> (<span class="tok-api">millis</span>() - stageTimer &gt;= ROUND_HOLD_MS) setStage(STAGE_LOOK_LEFT);</span></div>
+<div class="line"><span class="ln">256</span><span class="code">      <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">257</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">258</span><span class="code">    <span class="tok-keyword">default</span>: stopAll(); <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">259</span><span class="code">  }</span></div>
+<div class="line"><span class="ln">260</span><span class="code">}</span></div>
+<div class="line"><span class="ln">261</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">262</span><span class="code"><span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> lastIrTime = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">263</span><span class="code"><span class="tok-keyword">const</span> <span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> irDebounce = <span class="tok-num">300</span>;</span></div>
+<div class="line"><span class="ln">264</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">265</span><span class="code"><span class="tok-keyword">void</span> setup() {</span></div>
+<div class="line"><span class="ln">266</span><span class="code">  servo_2.<span class="tok-api">attach</span>(<span class="tok-num">2</span>); servo_4.<span class="tok-api">attach</span>(<span class="tok-num">4</span>); servo_8.<span class="tok-api">attach</span>(<span class="tok-num">8</span>);</span></div>
+<div class="line"><span class="ln">267</span><span class="code">  servo_3.<span class="tok-api">attach</span>(<span class="tok-num">3</span>); servo_6.<span class="tok-api">attach</span>(<span class="tok-num">6</span>); servo_11.<span class="tok-api">attach</span>(<span class="tok-num">11</span>);</span></div>
+<div class="line"><span class="ln">268</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">269</span><span class="code">  <span class="tok-api">pinMode</span>(LASER_PIN_1, <span class="tok-api">OUTPUT</span>);</span></div>
+<div class="line"><span class="ln">270</span><span class="code">  <span class="tok-api">pinMode</span>(LASER_PIN_2, <span class="tok-api">OUTPUT</span>);</span></div>
+<div class="line"><span class="ln">271</span><span class="code">  <span class="tok-api">pinMode</span>(LASER_PIN_3, <span class="tok-api">OUTPUT</span>);</span></div>
+<div class="line"><span class="ln">272</span><span class="code">  laserOff();</span></div>
+<div class="line"><span class="ln">273</span><span class="code">  eyeBallWrite(<span class="tok-num">90</span>);</span></div>
+<div class="line"><span class="ln">274</span><span class="code">  eyelidWrite(LID_OPEN_ANGLE);</span></div>
+<div class="line"><span class="ln">275</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">276</span><span class="code">  <span class="tok-api">Serial</span>.begin(<span class="tok-num">9600</span>);</span></div>
+<div class="line"><span class="ln">277</span><span class="code">  irrecv.enableIRIn();      <span class="tok-comment">// 启动红外接收（2.x 写法）</span></span></div>
+<div class="line"><span class="ln">278</span><span class="code">  irrecv.blink13(<span class="tok-keyword">false</span>);</span></div>
+<div class="line"><span class="ln">279</span><span class="code">  <span class="tok-api">Serial</span>.println(<span class="tok-string">&quot;就绪&quot;</span>);</span></div>
+<div class="line"><span class="ln">280</span><span class="code">}</span></div>
+<div class="line"><span class="ln">281</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">282</span><span class="code"><span class="tok-keyword">void</span> loop() {</span></div>
+<div class="line"><span class="ln">283</span><span class="code">  animUpdate();</span></div>
+<div class="line"><span class="ln">284</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">285</span><span class="code">  <span class="tok-keyword">if</span> (irrecv.decode(&amp;results)) {</span></div>
+<div class="line"><span class="ln">286</span><span class="code">    <span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> now     = <span class="tok-api">millis</span>();</span></div>
+<div class="line"><span class="ln">287</span><span class="code">    <span class="tok-keyword">unsigned</span> <span class="tok-keyword">long</span> ir_item = results.value;</span></div>
+<div class="line"><span class="ln">288</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">289</span><span class="code">    <span class="tok-keyword">if</span> (ir_item != <span class="tok-num">0xFFFFFFFF</span> &amp;&amp; ir_item != <span class="tok-num">0x0</span>) {</span></div>
+<div class="line"><span class="ln">290</span><span class="code">      <span class="tok-api">Serial</span>.print(<span class="tok-string">&quot;编码: 0x&quot;</span>);</span></div>
+<div class="line"><span class="ln">291</span><span class="code">      <span class="tok-api">Serial</span>.println(ir_item, HEX);</span></div>
+<div class="line"><span class="ln">292</span><span class="code">    }</span></div>
+<div class="line"><span class="ln">293</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">294</span><span class="code">    <span class="tok-keyword">if</span> (ir_item != <span class="tok-num">0xFFFFFFFF</span> &amp;&amp; ir_item != <span class="tok-num">0x0</span> &amp;&amp; (now - lastIrTime &gt; irDebounce)) {</span></div>
+<div class="line"><span class="ln">295</span><span class="code">      lastIrTime = now;</span></div>
+<div class="line"><span class="ln">296</span><span class="code">      <span class="tok-keyword">switch</span> (ir_item) {</span></div>
+<div class="line"><span class="ln">297</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">298</span><span class="code">        <span class="tok-comment">// D：开（立即启动自动演示，开场不停留）</span></span></div>
+<div class="line"><span class="ln">299</span><span class="code">        <span class="tok-keyword">case</span> KEY_D1: <span class="tok-keyword">case</span> KEY_D2:</span></div>
+<div class="line"><span class="ln">300</span><span class="code">          <span class="tok-keyword">if</span> (!isAuto()) {</span></div>
+<div class="line"><span class="ln">301</span><span class="code">            loopCount = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">302</span><span class="code">            blinkAngle = LID_OPEN_ANGLE;</span></div>
+<div class="line"><span class="ln">303</span><span class="code">            eyelidWrite(LID_OPEN_ANGLE);   <span class="tok-comment">// 眼睑完全打开（135°）</span></span></div>
+<div class="line"><span class="ln">304</span><span class="code">            setStage(STAGE_LOOK_LEFT);</span></div>
+<div class="line"><span class="ln">305</span><span class="code">          }</span></div>
+<div class="line"><span class="ln">306</span><span class="code">          <span class="tok-api">Serial</span>.println(<span class="tok-string">&quot;D键：开，自动演示启动&quot;</span>);</span></div>
+<div class="line"><span class="ln">307</span><span class="code">          <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">308</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">309</span><span class="code">        <span class="tok-comment">// A：关（停止一切，所有舵机回中，停止上下转动）</span></span></div>
+<div class="line"><span class="ln">310</span><span class="code">        <span class="tok-keyword">case</span> KEY_A1: <span class="tok-keyword">case</span> KEY_A2:</span></div>
+<div class="line"><span class="ln">311</span><span class="code">          stopAll();</span></div>
+<div class="line"><span class="ln">312</span><span class="code">          eyeBallWrite(<span class="tok-num">90</span>);</span></div>
+<div class="line"><span class="ln">313</span><span class="code">          eyelidWrite(LID_OPEN_ANGLE);</span></div>
+<div class="line"><span class="ln">314</span><span class="code">          blinkAngle = LID_OPEN_ANGLE;</span></div>
+<div class="line"><span class="ln">315</span><span class="code">          udBlinkAngle = LID_OPEN_ANGLE;</span></div>
+<div class="line"><span class="ln">316</span><span class="code">          udBlinkDir = -<span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">317</span><span class="code">          udBlinkCount = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">318</span><span class="code">          udPhase = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">319</span><span class="code">          <span class="tok-api">Serial</span>.println(<span class="tok-string">&quot;A键：关，全部停止并回中&quot;</span>);</span></div>
+<div class="line"><span class="ln">320</span><span class="code">          <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">321</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">322</span><span class="code">        <span class="tok-comment">// B：servo_6 每眨 1 次→停3秒→再眨（与 D 键眼睑动作一模一样）</span></span></div>
+<div class="line"><span class="ln">323</span><span class="code">        <span class="tok-keyword">case</span> KEY_B1: <span class="tok-keyword">case</span> KEY_B2:</span></div>
+<div class="line"><span class="ln">324</span><span class="code">          udBlinkAngle = LID_OPEN_ANGLE;   <span class="tok-comment">// 从睁眼 120° 开始（与 D 键一致）</span></span></div>
+<div class="line"><span class="ln">325</span><span class="code">          udBlinkDir = -<span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">326</span><span class="code">          udBlinkCount = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">327</span><span class="code">          udPhase = <span class="tok-num">0</span>;</span></div>
+<div class="line"><span class="ln">328</span><span class="code">          servo_6.<span class="tok-api">write</span>(LID_OPEN_ANGLE);   <span class="tok-comment">// 6 号先睁眼，其余舵机不动</span></span></div>
+<div class="line"><span class="ln">329</span><span class="code">          setStage(STAGE_UPDOWN);</span></div>
+<div class="line"><span class="ln">330</span><span class="code">          <span class="tok-api">Serial</span>.println(<span class="tok-string">&quot;B键：servo_6 眨眼模式开启（与D键一致）&quot;</span>);</span></div>
+<div class="line"><span class="ln">331</span><span class="code">          <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">332</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">333</span><span class="code">        <span class="tok-keyword">case</span> KEY1: <span class="tok-keyword">if</span> (!isAuto()) { stopAll(); blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK_OPEN);  } <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">334</span><span class="code">        <span class="tok-keyword">case</span> KEY4: <span class="tok-keyword">if</span> (!isAuto()) { stopAll(); blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK_CLOSE); } <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">335</span><span class="code">        <span class="tok-keyword">case</span> KEY2: laserOn();  <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">336</span><span class="code">        <span class="tok-keyword">case</span> KEY5: laserOff(); <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">337</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">338</span><span class="code">        <span class="tok-keyword">default</span>: <span class="tok-keyword">break</span>;</span></div>
+<div class="line"><span class="ln">339</span><span class="code">      }</span></div>
+<div class="line"><span class="ln">340</span><span class="code">    }</span></div>
+<div class="line"><span class="ln">341</span><span class="code">    irrecv.resume();        <span class="tok-comment">// 必须调用，否则只能收一次</span></span></div>
+<div class="line"><span class="ln">342</span><span class="code">  }</span></div>
+<div class="line"><span class="ln">343</span><span class="code">}</span></div>
+    </div>
+  </div>
+  <footer>由原文件直接转换生成，代码内容与原文件完全一致</footer>
+</div>
+<script>
+const RAW = "#include <Servo.h> 眼球左右扫动 + 眼睑眨眼，单次眨眼约 1.2 秒 → 停 3 秒 → 再眨，共100 轮\n#include <IRremote.h>\n\n// ========= 对象与引脚（IRremote 2.x 写法）=========\nIRrecv irrecv(12);          // 红外接收头 OUT → D12\ndecode_results results;\n\nServo servo_2, servo_3, servo_4, servo_6, servo_8, servo_11;\n#define LASER_PIN_1     A1\n#define LASER_PIN_2     A2\n#define LASER_PIN_3     A3\n\n// ===== 按键编码（IRremote 2.x：FF + 命令 + 命令反码）=====\n// D / A / B 为同款 21 键 NEC 遥控器推算值，每键兼容两种字节序，只要能对上一种即可用。\n#define KEY_D1  0xFF44BB   // D 键：开（启动自动演示）\n#define KEY_D2  0xFF22DD   // D 键（另一字节序）\n#define KEY_A1  0xFF45BA   // A 键：关（停止一切并回中）\n#define KEY_A2  0xFFA25D   // A 键（另一字节序）\n#define KEY_B1  0xFF46B9   // B 键：开上下转动（servo_6 俯仰）\n#define KEY_B2  0xFF629D   // B 键（另一字节序）\n\n#define KEY1    0xFF0CF3   // 1 眨眼 → 回中\n#define KEY4    0xFF08F7   // 4 闭眼 → 保持 → 自动睁开 → 回中\n#define KEY2    0xFF18E7   // 2 亮激光\n#define KEY5    0xFF1CE3   // 5 灭激光\n// 原 3 / 6 键左右转动已按要求删除\n// ==================================\n\n// ===== 状态机 =====\nconst uint8_t STAGE_IDLE         = 0;\nconst uint8_t STAGE_BLINK_OPEN   = 1;\nconst uint8_t STAGE_BLINK_CLOSE  = 2;\nconst uint8_t STAGE_CLOSED_HOLD  = 3;\nconst uint8_t STAGE_UPDOWN       = 4;   // B 键：servo_6 上下（俯仰）往复\nconst uint8_t STAGE_LOOK_LEFT    = 5;\nconst uint8_t STAGE_WAIT_L       = 6;\nconst uint8_t STAGE_BACK_CENTER1 = 7;\nconst uint8_t STAGE_BLINK1       = 8;\nconst uint8_t STAGE_LOOK_RIGHT   = 9;\nconst uint8_t STAGE_WAIT_R       = 10;\nconst uint8_t STAGE_BACK_CENTER2 = 11;\nconst uint8_t STAGE_BLINK2       = 12;\nconst uint8_t STAGE_SCAN_L       = 13;\nconst uint8_t STAGE_WAIT_SL      = 14;\nconst uint8_t STAGE_SCAN_R       = 15;\nconst uint8_t STAGE_WAIT_SR      = 16;\nconst uint8_t STAGE_BACK_CENTER3 = 17;\nconst uint8_t STAGE_BLINK3       = 18;\nconst uint8_t STAGE_ROUND_HOLD   = 19;   // D 键第 3 次眨眼后：睁眼保持 3 秒\nconst uint8_t STAGE_HOLD1        = 20;   // D 键第 1 次眨眼后：睁眼保持 3 秒\nconst uint8_t STAGE_HOLD2        = 21;   // D 键第 2 次眨眼后：睁眼保持 3 秒\n\nuint8_t  animStage  = STAGE_IDLE;\nunsigned long stageTimer = 0;\nconst unsigned long PAUSE = 400;\nconst unsigned long CLOSE_HOLD_MS = 600;   // 4 键闭眼保持时间\nconst unsigned long ROUND_HOLD_MS = 3000;   // 眨眼后睁眼保持 3 秒（D/B 共用；开场不停）\n// ===== 眼睑/上下开合共用参数（D 键眼睑 与 B 键 servo_6 完全一致）=====\nconst int  LID_OPEN_ANGLE  = 120;            // 打开角度\nconst int  LID_CLOSE_ANGLE = 0;              // 闭上角度\nconst unsigned long LID_STEP_MS = 5;         // 每 5ms 走 1°（D 键眼睑与 B 键 servo_6 同步加快，保持一致）\nconst unsigned long LID_HOLD_MS = ROUND_HOLD_MS; // 睁眼保持 3 秒（与 D 键眨眼后停留共用）\nint  eyeCurrent = 90, blinkAngle = LID_OPEN_ANGLE, loopCount = 0;\nconst int MAX_ROUND = 100;                 // D 键自动演示 100 次\n\nunsigned long smoothTmr = 0;\nunsigned long blinkTmr  = 0;\nunsigned long udTmr     = 0;\nint  blinkDir = -1;                        // D 键眼睑眨眼方向：-1=闭，1=睁\nint  udBlinkAngle = LID_OPEN_ANGLE;        // B 键 servo_6 眨眼当前角度（独立于眼睑）\nint  udBlinkDir = -1;                      // B 键 servo_6 眨眼方向：-1=闭，1=睁\nuint8_t udBlinkCount = 0;                  // B 键已眨眼次数（每眨 1 次就停 3 秒）\nuint8_t udPhase = 0;                       // B 键子状态：0=眨眼中，1=睁眼保持3秒\n\n// ---------- 底层动作 ----------\nvoid laserOn() {\n  digitalWrite(LASER_PIN_1, HIGH);\n  digitalWrite(LASER_PIN_2, HIGH);\n  digitalWrite(LASER_PIN_3, HIGH);\n}\nvoid laserOff() {\n  digitalWrite(LASER_PIN_1, LOW);\n  digitalWrite(LASER_PIN_2, LOW);\n  digitalWrite(LASER_PIN_3, LOW);\n}\n\nvoid eyeBallWrite(int deg) {               // 眼球左右：舵机 2/4/8\n  servo_2.write(deg); servo_4.write(deg); servo_8.write(deg);\n  eyeCurrent = deg;\n}\nvoid eyelidWrite(int deg) {                // 眼睑：舵机 3/6/11\n  servo_3.write(deg); servo_6.write(deg); servo_11.write(deg);\n}\n\n// ---------- 平滑转眼球（自动演示用）----------\nbool smoothEye(int target, int step, int spd) {\n  if (millis() - smoothTmr < (unsigned long)spd) return false;\n  smoothTmr = millis();\n  if (eyeCurrent < target) {\n    eyeCurrent += step;\n    if (eyeCurrent > target) eyeCurrent = target;\n  } else if (eyeCurrent > target) {\n    eyeCurrent -= step;\n    if (eyeCurrent < target) eyeCurrent = target;\n  }\n  eyeBallWrite(eyeCurrent);\n  return eyeCurrent == target;\n}\n\n// ---------- B 键：servo_6 眨眼，动作与 D 键眼睑 blinkOnce() 一模一样 ----------\n// 顺序：睁(120°)→闭(0°)→睁(120°)=1 次眨眼；每眨 1 次 → 睁眼保持 3 秒 → 再眨，往复\n// 速度：每 5ms 走 1°（与 D 键眼睑完全相同）；只驱动 6 号舵机，眼球与 3/11 不动\nbool udBlinkOnce() {\n  if (millis() - udTmr < LID_STEP_MS) return false;\n  udTmr = millis();\n  udBlinkAngle += udBlinkDir;\n  if (udBlinkAngle <= LID_CLOSE_ANGLE) {\n    udBlinkAngle = LID_CLOSE_ANGLE;\n    udBlinkDir = 1;\n  } else if (udBlinkAngle >= LID_OPEN_ANGLE) {\n    udBlinkAngle = LID_OPEN_ANGLE;\n    udBlinkDir = -1;\n    servo_6.write(LID_OPEN_ANGLE);\n    return true;                           // 完成一次眨眼\n  }\n  servo_6.write(udBlinkAngle);\n  return false;\n}\n\nvoid updateUpDown() {\n  if (udPhase == 1) {                      // 睁眼保持 3 秒（停在 120°）\n    if (millis() - stageTimer >= LID_HOLD_MS) {\n      udBlinkCount = 0;                    // 准备下一次眨眼\n      udPhase = 0;\n    }\n    return;\n  }\n  if (udBlinkOnce()) {                     // 每完成一次眨眼\n    udBlinkCount++;\n    if (udBlinkCount >= 1) {               // 每眨 1 次就睁眼停 3 秒（与 D 键一致）\n      servo_6.write(LID_OPEN_ANGLE);\n      udPhase = 1;\n      stageTimer = millis();\n    }\n  }\n}\n\n// ---------- 眨眼一次 ----------\nbool blinkOnce() {\n  if (millis() - blinkTmr < LID_STEP_MS) return false;\n  blinkTmr = millis();\n  blinkAngle += blinkDir;\n  if (blinkAngle <= LID_CLOSE_ANGLE) {\n    blinkAngle = LID_CLOSE_ANGLE;\n    blinkDir = 1;\n  } else if (blinkAngle >= LID_OPEN_ANGLE) {\n    blinkAngle = LID_OPEN_ANGLE;\n    blinkDir = -1;\n    eyelidWrite(LID_OPEN_ANGLE);\n    return true;\n  }\n  eyelidWrite(blinkAngle);\n  return false;\n}\n\nvoid setStage(uint8_t s) {\n  animStage = s;\n  stageTimer = millis();\n}\n\nvoid stopAll() {                            // 停止一切并复位\n  setStage(STAGE_IDLE);\n  loopCount  = 0;\n  smoothTmr  = 0;\n  blinkTmr   = 0;\n  blinkDir   = -1;\n}\n\n// 自动演示期间返回 true，手动键不抢占（B 上下转动与 A 关不受此限制）\nbool isAuto() {\n  return animStage == STAGE_LOOK_LEFT    || animStage == STAGE_WAIT_L    ||\n         animStage == STAGE_BACK_CENTER1 || animStage == STAGE_BLINK1    ||\n         animStage == STAGE_LOOK_RIGHT   || animStage == STAGE_WAIT_R    ||\n         animStage == STAGE_BACK_CENTER2 || animStage == STAGE_BLINK2    ||\n         animStage == STAGE_SCAN_L       || animStage == STAGE_WAIT_SL   ||\n         animStage == STAGE_SCAN_R       || animStage == STAGE_WAIT_SR   ||\n         animStage == STAGE_BACK_CENTER3 || animStage == STAGE_BLINK3   ||\n         animStage == STAGE_ROUND_HOLD   || animStage == STAGE_HOLD1    ||\n         animStage == STAGE_HOLD2;\n}\n\n// ---------- 状态机 ----------\nvoid animUpdate() {\n  if (animStage == STAGE_IDLE) return;\n  switch (animStage) {\n\n    // ===== B 键：servo_6 上下往复，一直运行到按 A 关 =====\n    case STAGE_UPDOWN: updateUpDown(); break;\n\n    // ===== 1：眨眼一次（闭→开）后，眼球回中 =====\n    case STAGE_BLINK_OPEN:\n      if (blinkOnce()) {\n        eyeBallWrite(90);\n        stopAll();\n      }\n      break;\n\n    // ===== 4：闭眼 → 保持 → 自动睁开 → 眼球回中 =====\n    case STAGE_BLINK_CLOSE:\n      eyelidWrite(LID_CLOSE_ANGLE);\n      blinkDir = 1;\n      setStage(STAGE_CLOSED_HOLD);\n      break;\n    case STAGE_CLOSED_HOLD:\n      if (millis() - stageTimer >= CLOSE_HOLD_MS) {\n        blinkAngle = LID_CLOSE_ANGLE;\n        blinkDir = 1;\n        setStage(STAGE_BLINK_OPEN);\n      }\n      break;\n\n    // ===== D 键：自动演示 100 次（开场不停，每眨一次眼后睁眼停 3 秒）=====\n    case STAGE_LOOK_LEFT:    if (smoothEye(10, 4, 15))  setStage(STAGE_WAIT_L);       break;\n    case STAGE_WAIT_L:       if (millis() - stageTimer >= PAUSE) setStage(STAGE_BACK_CENTER1); break;\n    case STAGE_BACK_CENTER1: if (smoothEye(90, 4, 15)) { blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK1); } break;\n    case STAGE_BLINK1:       if (blinkOnce()) setStage(STAGE_HOLD1);                 break;\n    case STAGE_HOLD1:        if (millis() - stageTimer >= LID_HOLD_MS) setStage(STAGE_LOOK_RIGHT); break; // 眨后停 3 秒\n\n    case STAGE_LOOK_RIGHT:   if (smoothEye(170, 4, 15)) setStage(STAGE_WAIT_R);       break;\n    case STAGE_WAIT_R:       if (millis() - stageTimer >= PAUSE) setStage(STAGE_BACK_CENTER2); break;\n    case STAGE_BACK_CENTER2: if (smoothEye(90, 4, 15)) { blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK2); } break;\n    case STAGE_BLINK2:       if (blinkOnce()) setStage(STAGE_HOLD2);                 break;\n    case STAGE_HOLD2:        if (millis() - stageTimer >= LID_HOLD_MS) setStage(STAGE_SCAN_L);    break; // 眨后停 3 秒\n\n    case STAGE_SCAN_L:       if (smoothEye(10, 4, 15))  setStage(STAGE_WAIT_SL);      break;\n    case STAGE_WAIT_SL:      if (millis() - stageTimer >= PAUSE) setStage(STAGE_BACK_CENTER3); break;\n    case STAGE_SCAN_R:       if (smoothEye(170, 4, 15)) setStage(STAGE_WAIT_SR);      break;\n    case STAGE_WAIT_SR:      if (millis() - stageTimer >= PAUSE) setStage(STAGE_BACK_CENTER3); break;\n    case STAGE_BACK_CENTER3: if (smoothEye(90, 4, 15)) { blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK3); } break;\n    case STAGE_BLINK3:\n      if (blinkOnce()) {\n        loopCount++;\n        eyelidWrite(LID_OPEN_ANGLE);      // 一轮结束，眼睑睁开\n        if (loopCount >= MAX_ROUND) {\n          stopAll();\n          blinkAngle = LID_OPEN_ANGLE;\n          eyelidWrite(LID_OPEN_ANGLE);\n        } else {\n          setStage(STAGE_ROUND_HOLD);    // 第 3 次眨眼后睁眼停 3 秒\n        }\n      }\n      break;\n\n    case STAGE_ROUND_HOLD:               // 眨后停留 3 秒，再进入下一轮\n      if (millis() - stageTimer >= ROUND_HOLD_MS) setStage(STAGE_LOOK_LEFT);\n      break;\n\n    default: stopAll(); break;\n  }\n}\n\nunsigned long lastIrTime = 0;\nconst unsigned long irDebounce = 300;\n\nvoid setup() {\n  servo_2.attach(2); servo_4.attach(4); servo_8.attach(8);\n  servo_3.attach(3); servo_6.attach(6); servo_11.attach(11);\n\n  pinMode(LASER_PIN_1, OUTPUT);\n  pinMode(LASER_PIN_2, OUTPUT);\n  pinMode(LASER_PIN_3, OUTPUT);\n  laserOff();\n  eyeBallWrite(90);\n  eyelidWrite(LID_OPEN_ANGLE);\n\n  Serial.begin(9600);\n  irrecv.enableIRIn();      // 启动红外接收（2.x 写法）\n  irrecv.blink13(false);\n  Serial.println(\"就绪\");\n}\n\nvoid loop() {\n  animUpdate();\n\n  if (irrecv.decode(&results)) {\n    unsigned long now     = millis();\n    unsigned long ir_item = results.value;\n\n    if (ir_item != 0xFFFFFFFF && ir_item != 0x0) {\n      Serial.print(\"编码: 0x\");\n      Serial.println(ir_item, HEX);\n    }\n\n    if (ir_item != 0xFFFFFFFF && ir_item != 0x0 && (now - lastIrTime > irDebounce)) {\n      lastIrTime = now;\n      switch (ir_item) {\n\n        // D：开（立即启动自动演示，开场不停留）\n        case KEY_D1: case KEY_D2:\n          if (!isAuto()) {\n            loopCount = 0;\n            blinkAngle = LID_OPEN_ANGLE;\n            eyelidWrite(LID_OPEN_ANGLE);   // 眼睑完全打开（135°）\n            setStage(STAGE_LOOK_LEFT);\n          }\n          Serial.println(\"D键：开，自动演示启动\");\n          break;\n\n        // A：关（停止一切，所有舵机回中，停止上下转动）\n        case KEY_A1: case KEY_A2:\n          stopAll();\n          eyeBallWrite(90);\n          eyelidWrite(LID_OPEN_ANGLE);\n          blinkAngle = LID_OPEN_ANGLE;\n          udBlinkAngle = LID_OPEN_ANGLE;\n          udBlinkDir = -1;\n          udBlinkCount = 0;\n          udPhase = 0;\n          Serial.println(\"A键：关，全部停止并回中\");\n          break;\n\n        // B：servo_6 每眨 1 次→停3秒→再眨（与 D 键眼睑动作一模一样）\n        case KEY_B1: case KEY_B2:\n          udBlinkAngle = LID_OPEN_ANGLE;   // 从睁眼 120° 开始（与 D 键一致）\n          udBlinkDir = -1;\n          udBlinkCount = 0;\n          udPhase = 0;\n          servo_6.write(LID_OPEN_ANGLE);   // 6 号先睁眼，其余舵机不动\n          setStage(STAGE_UPDOWN);\n          Serial.println(\"B键：servo_6 眨眼模式开启（与D键一致）\");\n          break;\n\n        case KEY1: if (!isAuto()) { stopAll(); blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK_OPEN);  } break;\n        case KEY4: if (!isAuto()) { stopAll(); blinkAngle = LID_OPEN_ANGLE; setStage(STAGE_BLINK_CLOSE); } break;\n        case KEY2: laserOn();  break;\n        case KEY5: laserOff(); break;\n\n        default: break;\n      }\n    }\n    irrecv.resume();        // 必须调用，否则只能收一次\n  }\n}\n";
+document.getElementById('copyBtn').addEventListener('click', async function () {
+  const btn = this;
+  try {
+    await navigator.clipboard.writeText(RAW);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = RAW;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  const old = btn.textContent;
+  btn.textContent = '已复制 ✓';
+  setTimeout(() => { btn.textContent = old; }, 1500);
+});
+document.getElementById('wrapBtn').addEventListener('click', function () {
+  document.getElementById('codebox').classList.toggle('wrap-lines');
+});
+</script>
+</body>
+</html>

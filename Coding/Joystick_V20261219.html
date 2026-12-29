@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joystick _V20261209.txt</title>
+<style>
+  :root {
+    --bg: #f5f7fa; --panel: #ffffff; --border: #dfe4ec; --text: #24292f;
+    --muted: #6b7785; --ln: #9aa5b1; --gutter: #f8fafc;
+    --comment: #6a737d; --string: #0a7d43; --pre: #a626a4;
+    --keyword: #0048b5; --api: #0b7285; --num: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--text);
+         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+          box-shadow: 0 2px 10px rgba(20,30,50,.05); overflow: hidden; }
+  header { padding: 18px 22px; border-bottom: 1px solid var(--border);
+           display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  h1 { margin: 0; font-size: 18px; font-weight: 650; word-break: break-all; }
+  .meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 14px; margin-top: 6px; }
+  .meta span { display: inline-flex; align-items: center; gap: 5px; }
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 12px;
+           font-weight: 600; background: #e8f1ff; color: #1d5fbf; }
+  .badge.py { background: #fff4d6; color: #9a6700; }
+  .actions { margin-left: auto; display: flex; gap: 8px; }
+  button { font: inherit; font-size: 13px; padding: 6px 13px; border-radius: 6px;
+           border: 1px solid var(--border); background: #fff; color: var(--text);
+           cursor: pointer; transition: background .15s, border-color .15s; }
+  button:hover { background: #f0f4f9; border-color: #c5cfdc; }
+  button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  button.primary:hover { background: #1d4ed8; }
+  .codebox { overflow-x: auto; padding: 12px 0; background: var(--panel); }
+  .codebox.wrap-lines .code { white-space: pre-wrap; word-break: break-word; }
+  .line { display: flex; min-height: 20px; line-height: 20px;
+          font-family: Consolas, "Cascadia Code", "Source Code Pro", "Microsoft YaHei", monospace;
+          font-size: 13.5px; }
+  .line:hover { background: #f4f8ff; }
+  .ln { flex: 0 0 56px; text-align: right; padding-right: 16px; color: var(--ln);
+        user-select: none; background: var(--gutter); border-right: 1px solid var(--border);
+        margin-right: 14px; }
+  .code { white-space: pre; padding-right: 24px; }
+  .tok-comment { color: var(--comment); font-style: italic; }
+  .tok-string { color: var(--string); }
+  .tok-pre { color: var(--pre); }
+  .tok-keyword { color: var(--keyword); font-weight: 600; }
+  .tok-api { color: var(--api); }
+  .tok-num { color: var(--num); }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <header>
+      <div>
+        <h1>Joystick _V20261209.txt</h1>
+        <div class="meta">
+          <span class="badge ">Arduino / C++</span>
+          <span>73 行</span>
+          <span>1973 字节</span>
+          <span>导出于 2026-12-26 21:34</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="wrapBtn" type="button">自动换行</button>
+        <button id="copyBtn" class="primary" type="button">复制全部代码</button>
+      </div>
+    </header>
+    <div class="codebox" id="codebox">
+<div class="line"><span class="ln">1</span><span class="code"><span class="tok-pre">#include &lt;Servo.h&gt;</span></span></div>
+<div class="line"><span class="ln">2</span><span class="code"><span class="tok-pre"> #include &lt;Joystick.h&gt;</span></span></div>
+<div class="line"><span class="ln">3</span><span class="code"><span class="tok-api">Servo</span> eye;   <span class="tok-comment">// D4 眼球（左右）</span></span></div>
+<div class="line"><span class="ln">4</span><span class="code"><span class="tok-api">Servo</span> lid;   <span class="tok-comment">// D6 眼皮（睁/闭）</span></span></div>
+<div class="line"><span class="ln">5</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">6</span><span class="code"><span class="tok-pre">#define PIN_VRX  A0    // 摇杆 X → 眼球左右</span></span></div>
+<div class="line"><span class="ln">7</span><span class="code"><span class="tok-pre">#define PIN_VRY  A1    // 摇杆 Y → 眼皮眨眼</span></span></div>
+<div class="line"><span class="ln">8</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">9</span><span class="code"><span class="tok-pre">#define EYE_L  4</span></span></div>
+<div class="line"><span class="ln">10</span><span class="code"><span class="tok-pre">#define LID_L  6</span></span></div>
+<div class="line"><span class="ln">11</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">12</span><span class="code">/* 行程限位：按机械结构实测，打齿就退 <span class="tok-num">10</span>° */</span></div>
+<div class="line"><span class="ln">13</span><span class="code"><span class="tok-pre">#define EYE_LEFT   30   // 眼球最左</span></span></div>
+<div class="line"><span class="ln">14</span><span class="code"><span class="tok-pre">#define EYE_RIGHT 150   // 眼球最右</span></span></div>
+<div class="line"><span class="ln">15</span><span class="code"><span class="tok-pre">#define EYE_CEN    90   // 正视</span></span></div>
+<div class="line"><span class="ln">16</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">17</span><span class="code"><span class="tok-pre">#define LID_OPEN   20   // 完全睁开</span></span></div>
+<div class="line"><span class="ln">18</span><span class="code"><span class="tok-pre">#define LID_MID    95   // 半睁</span></span></div>
+<div class="line"><span class="ln">19</span><span class="code"><span class="tok-pre">#define LID_CLOSE 150   // 完全闭合</span></span></div>
+<div class="line"><span class="ln">20</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">21</span><span class="code"><span class="tok-pre">#define DEAD  80        // 中心死区（回中不抖）</span></span></div>
+<div class="line"><span class="ln">22</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">23</span><span class="code"><span class="tok-keyword">int</span> eyePos = EYE_CEN;</span></div>
+<div class="line"><span class="ln">24</span><span class="code"><span class="tok-keyword">int</span> lidPos = LID_MID;</span></div>
+<div class="line"><span class="ln">25</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">26</span><span class="code"><span class="tok-comment">// 带死区映射：mid 附近返回 -1 表示&quot;保持原位&quot;</span></span></div>
+<div class="line"><span class="ln">27</span><span class="code"><span class="tok-comment">// flip=false 正常方向；flip=true 反向（上推=闭眼）</span></span></div>
+<div class="line"><span class="ln">28</span><span class="code"><span class="tok-keyword">int</span> mapStick(<span class="tok-keyword">int</span> v, <span class="tok-keyword">int</span> mn, <span class="tok-keyword">int</span> mx, <span class="tok-keyword">bool</span> flip) {</span></div>
+<div class="line"><span class="ln">29</span><span class="code">  <span class="tok-keyword">const</span> <span class="tok-keyword">int</span> mid = <span class="tok-num">511</span>;</span></div>
+<div class="line"><span class="ln">30</span><span class="code">  <span class="tok-keyword">if</span> (v &gt; mid - DEAD &amp;&amp; v &lt; mid + DEAD) <span class="tok-keyword">return</span> -<span class="tok-num">1</span>;</span></div>
+<div class="line"><span class="ln">31</span><span class="code">  <span class="tok-keyword">int</span> c = (mn + mx) / <span class="tok-num">2</span>;</span></div>
+<div class="line"><span class="ln">32</span><span class="code">  <span class="tok-keyword">if</span> (!flip) {</span></div>
+<div class="line"><span class="ln">33</span><span class="code">    <span class="tok-keyword">if</span> (v &lt; mid) <span class="tok-keyword">return</span> <span class="tok-api">map</span>(v, <span class="tok-num">0</span>,         mid - DEAD, mn, c);</span></div>
+<div class="line"><span class="ln">34</span><span class="code">    <span class="tok-keyword">else</span>         <span class="tok-keyword">return</span> <span class="tok-api">map</span>(v, mid + DEAD, <span class="tok-num">1023</span>,      c,  mx);</span></div>
+<div class="line"><span class="ln">35</span><span class="code">  } <span class="tok-keyword">else</span> {</span></div>
+<div class="line"><span class="ln">36</span><span class="code">    <span class="tok-keyword">if</span> (v &lt; mid) <span class="tok-keyword">return</span> <span class="tok-api">map</span>(v, <span class="tok-num">0</span>,         mid - DEAD, mx, c);</span></div>
+<div class="line"><span class="ln">37</span><span class="code">    <span class="tok-keyword">else</span>         <span class="tok-keyword">return</span> <span class="tok-api">map</span>(v, mid + DEAD, <span class="tok-num">1023</span>,      c,  mn);</span></div>
+<div class="line"><span class="ln">38</span><span class="code">  }</span></div>
+<div class="line"><span class="ln">39</span><span class="code">}</span></div>
+<div class="line"><span class="ln">40</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">41</span><span class="code"><span class="tok-keyword">void</span> setup() {</span></div>
+<div class="line"><span class="ln">42</span><span class="code">  <span class="tok-api">Serial</span>.begin(<span class="tok-num">9600</span>);</span></div>
+<div class="line"><span class="ln">43</span><span class="code">  eye.<span class="tok-api">attach</span>(EYE_L);</span></div>
+<div class="line"><span class="ln">44</span><span class="code">  lid.<span class="tok-api">attach</span>(LID_L);</span></div>
+<div class="line"><span class="ln">45</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">46</span><span class="code">  <span class="tok-comment">// 上电归中：正视 + 半睁</span></span></div>
+<div class="line"><span class="ln">47</span><span class="code">  eye.<span class="tok-api">write</span>(EYE_CEN); <span class="tok-api">delay</span>(<span class="tok-num">90</span>);</span></div>
+<div class="line"><span class="ln">48</span><span class="code">  lid.<span class="tok-api">write</span>(LID_MID); <span class="tok-api">delay</span>(<span class="tok-num">90</span>);</span></div>
+<div class="line"><span class="ln">49</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">50</span><span class="code">  <span class="tok-api">Serial</span>.println(F(<span class="tok-string">&quot;Ready: X=eye L/R, Y=lid up/down&quot;</span>));</span></div>
+<div class="line"><span class="ln">51</span><span class="code">}</span></div>
+<div class="line"><span class="ln">52</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">53</span><span class="code"><span class="tok-keyword">void</span> loop() {</span></div>
+<div class="line"><span class="ln">54</span><span class="code">  <span class="tok-keyword">int</span> vx = <span class="tok-api">analogRead</span>(PIN_VRX);   <span class="tok-comment">// 读 X</span></span></div>
+<div class="line"><span class="ln">55</span><span class="code">  <span class="tok-keyword">int</span> vy = <span class="tok-api">analogRead</span>(PIN_VRY);   <span class="tok-comment">// 读 Y</span></span></div>
+<div class="line"><span class="ln">56</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">57</span><span class="code">  <span class="tok-comment">// X 轴 → 眼球左右</span></span></div>
+<div class="line"><span class="ln">58</span><span class="code">  <span class="tok-keyword">int</span> e = mapStick(vx, EYE_LEFT, EYE_RIGHT, <span class="tok-keyword">false</span>);</span></div>
+<div class="line"><span class="ln">59</span><span class="code">  <span class="tok-keyword">if</span> (e &gt;= <span class="tok-num">0</span>) {</span></div>
+<div class="line"><span class="ln">60</span><span class="code">    eyePos = e;</span></div>
+<div class="line"><span class="ln">61</span><span class="code">    eye.<span class="tok-api">write</span>(eyePos);</span></div>
+<div class="line"><span class="ln">62</span><span class="code">  }</span></div>
+<div class="line"><span class="ln">63</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">64</span><span class="code">  <span class="tok-comment">// Y 轴 → 眼皮（上推闭、下拉睁）</span></span></div>
+<div class="line"><span class="ln">65</span><span class="code">  <span class="tok-keyword">int</span> l = mapStick(vy, LID_OPEN, LID_CLOSE, <span class="tok-keyword">true</span>);</span></div>
+<div class="line"><span class="ln">66</span><span class="code">  <span class="tok-keyword">if</span> (l &gt;= <span class="tok-num">0</span>) {</span></div>
+<div class="line"><span class="ln">67</span><span class="code">    lidPos = l;</span></div>
+<div class="line"><span class="ln">68</span><span class="code">    lid.<span class="tok-api">write</span>(lidPos);</span></div>
+<div class="line"><span class="ln">69</span><span class="code">  }</span></div>
+<div class="line"><span class="ln">70</span><span class="code">&nbsp;</span></div>
+<div class="line"><span class="ln">71</span><span class="code">  <span class="tok-comment">// 调试：看摇杆回中数值，定死区用</span></span></div>
+<div class="line"><span class="ln">72</span><span class="code">  <span class="tok-comment">// Serial.print(vx); Serial.print(&#x27;\t&#x27;); Serial.println(vy);</span></span></div>
+<div class="line"><span class="ln">73</span><span class="code">}</span></div>
+    </div>
+  </div>
+  <footer>由原文件直接转换生成，代码内容与原文件完全一致</footer>
+</div>
+<script>
+const RAW = "#include <Servo.h>\n #include <Joystick.h>\nServo eye;   // D4 眼球（左右）\nServo lid;   // D6 眼皮（睁/闭）\n\n#define PIN_VRX  A0    // 摇杆 X → 眼球左右\n#define PIN_VRY  A1    // 摇杆 Y → 眼皮眨眼\n\n#define EYE_L  4\n#define LID_L  6\n\n/* 行程限位：按机械结构实测，打齿就退 10° */\n#define EYE_LEFT   30   // 眼球最左\n#define EYE_RIGHT 150   // 眼球最右\n#define EYE_CEN    90   // 正视\n\n#define LID_OPEN   20   // 完全睁开\n#define LID_MID    95   // 半睁\n#define LID_CLOSE 150   // 完全闭合\n\n#define DEAD  80        // 中心死区（回中不抖）\n\nint eyePos = EYE_CEN;\nint lidPos = LID_MID;\n\n// 带死区映射：mid 附近返回 -1 表示\"保持原位\"\n// flip=false 正常方向；flip=true 反向（上推=闭眼）\nint mapStick(int v, int mn, int mx, bool flip) {\n  const int mid = 511;\n  if (v > mid - DEAD && v < mid + DEAD) return -1;\n  int c = (mn + mx) / 2;\n  if (!flip) {\n    if (v < mid) return map(v, 0,         mid - DEAD, mn, c);\n    else         return map(v, mid + DEAD, 1023,      c,  mx);\n  } else {\n    if (v < mid) return map(v, 0,         mid - DEAD, mx, c);\n    else         return map(v, mid + DEAD, 1023,      c,  mn);\n  }\n}\n\nvoid setup() {\n  Serial.begin(9600);\n  eye.attach(EYE_L);\n  lid.attach(LID_L);\n\n  // 上电归中：正视 + 半睁\n  eye.write(EYE_CEN); delay(90);\n  lid.write(LID_MID); delay(90);\n\n  Serial.println(F(\"Ready: X=eye L/R, Y=lid up/down\"));\n}\n\nvoid loop() {\n  int vx = analogRead(PIN_VRX);   // 读 X\n  int vy = analogRead(PIN_VRY);   // 读 Y\n\n  // X 轴 → 眼球左右\n  int e = mapStick(vx, EYE_LEFT, EYE_RIGHT, false);\n  if (e >= 0) {\n    eyePos = e;\n    eye.write(eyePos);\n  }\n\n  // Y 轴 → 眼皮（上推闭、下拉睁）\n  int l = mapStick(vy, LID_OPEN, LID_CLOSE, true);\n  if (l >= 0) {\n    lidPos = l;\n    lid.write(lidPos);\n  }\n\n  // 调试：看摇杆回中数值，定死区用\n  // Serial.print(vx); Serial.print('\\t'); Serial.println(vy);\n}";
+document.getElementById('copyBtn').addEventListener('click', async function () {
+  const btn = this;
+  try {
+    await navigator.clipboard.writeText(RAW);
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = RAW;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  }
+  const old = btn.textContent;
+  btn.textContent = '已复制 ✓';
+  setTimeout(() => { btn.textContent = old; }, 1500);
+});
+document.getElementById('wrapBtn').addEventListener('click', function () {
+  document.getElementById('codebox').classList.toggle('wrap-lines');
+});
+</script>
+</body>
+</html>

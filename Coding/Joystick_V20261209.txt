@@ -1,0 +1,73 @@
+#include <Servo.h>
+ #include <Joystick.h>
+Servo eye;   // D4 眼球（左右）
+Servo lid;   // D6 眼皮（睁/闭）
+
+#define PIN_VRX  A0    // 摇杆 X → 眼球左右
+#define PIN_VRY  A1    // 摇杆 Y → 眼皮眨眼
+
+#define EYE_L  4
+#define LID_L  6
+
+/* 行程限位：按机械结构实测，打齿就退 10° */
+#define EYE_LEFT   30   // 眼球最左
+#define EYE_RIGHT 150   // 眼球最右
+#define EYE_CEN    90   // 正视
+
+#define LID_OPEN   20   // 完全睁开
+#define LID_MID    95   // 半睁
+#define LID_CLOSE 150   // 完全闭合
+
+#define DEAD  80        // 中心死区（回中不抖）
+
+int eyePos = EYE_CEN;
+int lidPos = LID_MID;
+
+// 带死区映射：mid 附近返回 -1 表示"保持原位"
+// flip=false 正常方向；flip=true 反向（上推=闭眼）
+int mapStick(int v, int mn, int mx, bool flip) {
+  const int mid = 511;
+  if (v > mid - DEAD && v < mid + DEAD) return -1;
+  int c = (mn + mx) / 2;
+  if (!flip) {
+    if (v < mid) return map(v, 0,         mid - DEAD, mn, c);
+    else         return map(v, mid + DEAD, 1023,      c,  mx);
+  } else {
+    if (v < mid) return map(v, 0,         mid - DEAD, mx, c);
+    else         return map(v, mid + DEAD, 1023,      c,  mn);
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  eye.attach(EYE_L);
+  lid.attach(LID_L);
+
+  // 上电归中：正视 + 半睁
+  eye.write(EYE_CEN); delay(90);
+  lid.write(LID_MID); delay(90);
+
+  Serial.println(F("Ready: X=eye L/R, Y=lid up/down"));
+}
+
+void loop() {
+  int vx = analogRead(PIN_VRX);   // 读 X
+  int vy = analogRead(PIN_VRY);   // 读 Y
+
+  // X 轴 → 眼球左右
+  int e = mapStick(vx, EYE_LEFT, EYE_RIGHT, false);
+  if (e >= 0) {
+    eyePos = e;
+    eye.write(eyePos);
+  }
+
+  // Y 轴 → 眼皮（上推闭、下拉睁）
+  int l = mapStick(vy, LID_OPEN, LID_CLOSE, true);
+  if (l >= 0) {
+    lidPos = l;
+    lid.write(lidPos);
+  }
+
+  // 调试：看摇杆回中数值，定死区用
+  // Serial.print(vx); Serial.print('\t'); Serial.println(vy);
+}

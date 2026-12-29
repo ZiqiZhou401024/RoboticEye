@@ -1,0 +1,281 @@
+#include <Servo.h>
+
+// ============================================================
+// 超声波控制 —— 独立可烧录版（手进入 <10cm 切换启动 / 停止）
+// 运行参数基准：SimulationEye_Final_200deg_s_1600ms_120-0-120.ino
+// 适用：Arduino UNO (ATmega328P) + Servo.h + MG996R Tower-Pro
+//
+// 引脚（与基准一致）：
+//   A2 超声波 trig          A3 超声波 echo
+//   D4/D8 眼球舵机          D6/D11 眼睑舵机
+//   D7/D10 指示 LED（仅在自动演示运行中亮起）
+//
+// 触发规则（与基准版超声波通道完全一致）：
+//   进入 <10cm 且连续稳定 120ms → toggle：待机启动 100 轮；运行中一次进入即停止回原位
+//   回差 3cm：触发后必须离开 >13cm 才重新武装，防止 10cm 附近抖动二次误停
+//   测距间隔 60ms（HC-SR04 最小触发周期），15ms 超时（约 255cm）
+//
+// 每轮动作（与基准版自动演示完全相同）：
+//   眼球左扫 35° → 停 400ms → 右扫 135° → 停 400ms → 回中 85°
+//   → 眼睑眨眼一次 120°→0°→120°（4°/20ms = 200°/s，60 步 ≈ 1.20s）
+//   → 睁眼停 1600ms → 下一轮；跑满 100 轮后回中睁眼停止
+//
+// MG996R 手册 0.17s/60°=353°/s(4.8V)、0.14s/60°=429°/s(6V)；
+//   200°/s 为 353°/s 的 0.57 倍，不超速、不丢步；眼球 100°/s 为 0.28 倍
+// ============================================================
+
+Servo servo_4, servo_8, servo_6, servo_11;
+
+// ---------- 引脚 ----------
+const int trigPin   = A2;
+const int echoPin   = A3;
+const int LED_PIN_1 = 7;
+const int LED_PIN_2 = 10;
+
+// ---------- 超声波参数（回差 + 防抖，与基准版逐项一致）----------
+const long ENTER_DIST_CM     = 10;    // 进入 <10cm 触发 toggle
+const long EXIT_DIST_CM      = 13;    // 必须离开 >13cm 才重新武装（回差 3cm）
+const unsigned long NEAR_STABLE_MS = 120;  // 近距离需连续稳定 120ms 才认作一次进入
+const unsigned long PING_INTERVAL_MS = 60; // HC-SR04 最小触发周期
+const unsigned long PING_TIMEOUT_US  = 15000UL; // 15ms 超时（约 255cm，足够判断 10cm）
+
+// ---------- 统一动作参数（与基准版逐项一致）----------
+#define EYE_LEFT   35      // 眼球最左（以 EYE_CEN 对称）
+#define EYE_RIGHT 135      // 眼球最右（以 EYE_CEN 对称）
+#define EYE_CEN    85      // 正视位
+#define EYE_DEMO_L EYE_LEFT   // 自动演示左到位：与基准版别名一致
+#define EYE_DEMO_R EYE_RIGHT  // 自动演示右到位：与基准版别名一致
+
+const unsigned long PAUSE         = 400;   // 左、右到位后各停 400ms
+const unsigned long ROUND_HOLD_MS = 1600;  // 眨眼后睁眼停 1.6s / 轮
+const unsigned long CLOSE_HOLD_MS = 1600;  // 闭眼保持 1.6s（与基准版一致）
+const int  LID_OPEN_ANGLE  = 120;          // 睁眼位
+const int  LID_CLOSE_ANGLE = 0;            // 闭眼位（到 0° 机械限位，行程 120° 全开全闭）
+const unsigned long LID_STEP_MS = 20;      // 每 20ms 走一步：4°/20ms = 200°/s 匀速步进平均速率
+const int  LID_STEP_DEG = 4;               // 每步 4°（配 20ms 节拍 = 200°/s）
+const int  EYE_STEP_DEG = 3;               // 眼球每步 3°
+const unsigned long EYE_STEP_MS = 30;      // 眼球每 30ms 走一步（3°/30ms = 100°/s）
+const int  MAX_ROUND = 100;                // 演示 100 轮
+
+// ---------- 唯一控制者（与基准版同语义，本版仅用超声波）----------
+const uint8_t OWNER_NONE       = 0;  // 待机，无人控制
+const uint8_t OWNER_ULTRASONIC = 1;  // 超声波进入 <10cm 启动 100 轮
+uint8_t owner = OWNER_NONE;
+
+// ---------- 状态机 ----------
+const uint8_t STAGE_IDLE         = 0;
+const uint8_t STAGE_LOOK_LEFT    = 5;
+const uint8_t STAGE_WAIT_L       = 6;
+const uint8_t STAGE_LOOK_RIGHT   = 9;
+const uint8_t STAGE_WAIT_R       = 10;
+const uint8_t STAGE_BACK_CENTER  = 17;
+const uint8_t STAGE_BLINK        = 8;
+const uint8_t STAGE_ROUND_HOLD   = 19;
+
+uint8_t  animStage = STAGE_IDLE;
+unsigned long stageTimer = 0, smoothTmr = 0, blinkTmr = 0;
+int  eyeCurrent = EYE_CEN;
+int  lidCurrent = LID_OPEN_ANGLE;
+int  blinkAngle = LID_OPEN_ANGLE, blinkDir = -1;
+int  loopCount = 0;
+
+// ---------- 超声波边沿检测状态（与基准版一致）----------
+bool  usArmed     = true;      // true = 已离开到 >13cm，允许下一次进入触发
+bool  usNearNow   = false;     // 当前是否处于回差区间内的「近」
+unsigned long usNearSince = 0; // 首次进入近区的时刻
+unsigned long lastPingMs  = 0; // 上次测距发起时刻，保证相邻触发沿 >=60ms
+
+// ---------- 底层动作（4 个舵机：眼球 4/8，眼睑 6/11）----------
+void eyeBallWrite(int deg) {
+  servo_4.write(deg); servo_8.write(deg);
+  eyeCurrent = deg;
+}
+void eyelidWrite(int deg) {
+  servo_6.write(deg); servo_11.write(deg);
+  lidCurrent = deg;
+}
+
+// ---------- 平滑转眼球（非阻塞，3°/30ms）----------
+bool smoothEye(int target, int step, int spd) {
+  if (millis() - smoothTmr < (unsigned long)spd) return false;
+  smoothTmr = millis();
+  if (eyeCurrent < target) {
+    eyeCurrent += step;
+    if (eyeCurrent > target) eyeCurrent = target;
+  } else if (eyeCurrent > target) {
+    eyeCurrent -= step;
+    if (eyeCurrent < target) eyeCurrent = target;
+  }
+  eyeBallWrite(eyeCurrent);
+  return eyeCurrent == target;
+}
+
+// ---------- 眨眼一次 120°→0°→120°（非阻塞，4°/20ms = 200°/s，60 步 × 20ms ≈ 1.20s）----------
+bool blinkOnce() {
+  if (millis() - blinkTmr < LID_STEP_MS) return false;
+  blinkTmr = millis();
+  blinkAngle += blinkDir * LID_STEP_DEG;
+  if (blinkAngle <= LID_CLOSE_ANGLE) {
+    blinkAngle = LID_CLOSE_ANGLE;
+    blinkDir = 1;
+  } else if (blinkAngle >= LID_OPEN_ANGLE) {
+    blinkAngle = LID_OPEN_ANGLE;
+    blinkDir = -1;
+    eyelidWrite(LID_OPEN_ANGLE);
+    return true;
+  }
+  eyelidWrite(blinkAngle);
+  return false;
+}
+
+void setStage(uint8_t s) {
+  animStage = s;
+  stageTimer = millis();
+}
+
+// 停止全部动作，交还控制权
+void stopAll() {
+  owner = OWNER_NONE;
+  animStage = STAGE_IDLE;
+  loopCount = 0;
+  smoothTmr = 0;
+  blinkTmr  = 0;
+  blinkAngle = LID_OPEN_ANGLE;
+  blinkDir   = -1;
+}
+
+// 启动 100 轮自动演示（与基准 startAuto(OWNER_ULTRASONIC) 一致）
+void startAuto() {
+  stopAll();
+  owner = OWNER_ULTRASONIC;
+  // 不瞬间拉回正视/睁眼，从当前角度平滑接续（眼球由 smoothEye 接力，眼睑由 blinkOnce 接力）
+  blinkAngle = lidCurrent;
+  blinkDir = (lidCurrent <= LID_CLOSE_ANGLE) ? 1 : -1;
+  setStage(STAGE_LOOK_LEFT);
+}
+
+// 停止并回原位（与基准 stopAndCenter 一致）
+void stopAndCenter() {
+  stopAll();
+  eyeBallWrite(EYE_CEN);
+  eyelidWrite(LID_OPEN_ANGLE);
+}
+
+// ---------- 统一状态机 ----------
+void animUpdate() {
+  if (animStage == STAGE_IDLE) return;
+  switch (animStage) {
+    case STAGE_LOOK_LEFT:   if (smoothEye(EYE_DEMO_L, EYE_STEP_DEG, EYE_STEP_MS)) setStage(STAGE_WAIT_L); break;
+    case STAGE_WAIT_L:      if (millis() - stageTimer >= PAUSE) setStage(STAGE_LOOK_RIGHT); break;
+    case STAGE_LOOK_RIGHT:  if (smoothEye(EYE_DEMO_R, EYE_STEP_DEG, EYE_STEP_MS)) setStage(STAGE_WAIT_R); break;
+    case STAGE_WAIT_R:      if (millis() - stageTimer >= PAUSE) setStage(STAGE_BACK_CENTER); break;
+    case STAGE_BACK_CENTER:
+      if (smoothEye(EYE_CEN, EYE_STEP_DEG, EYE_STEP_MS)) {
+        blinkAngle = LID_OPEN_ANGLE;
+        blinkDir = -1;              // 每轮眨眼前强制复位方向
+        blinkTmr = millis();
+        setStage(STAGE_BLINK);
+      }
+      break;
+    case STAGE_BLINK:
+      if (blinkOnce()) { eyelidWrite(LID_OPEN_ANGLE); setStage(STAGE_ROUND_HOLD); }
+      break;
+    case STAGE_ROUND_HOLD:
+      if (millis() - stageTimer >= ROUND_HOLD_MS) {
+        loopCount++;
+        if (loopCount >= MAX_ROUND) {
+          stopAndCenter();
+          Serial.println(F("100 轮演示完成，已回原位待机"));
+        } else {
+          setStage(STAGE_LOOK_LEFT);
+        }
+      }
+      break;
+    default: stopAll(); break;
+  }
+}
+
+// ---------- 超声波测距（非阻塞调度，60ms 最小间隔，15ms 超时）----------
+long getDistance() {
+  unsigned long now = millis();
+  if (now - lastPingMs < PING_INTERVAL_MS) return -1;  // 未到间隔，沿用上一轮判断
+  lastPingMs = now;   // 记录本次触发发起时刻，保证相邻触发沿 >=60ms
+  digitalWrite(trigPin, LOW);
+  delayMicroseconds(2);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+  long duration = pulseIn(echoPin, HIGH, PING_TIMEOUT_US);
+  if (duration == 0) return -1;
+  return duration * 0.034 / 2;
+}
+
+// ---------- 超声波：进入 <10cm 切换启动 / 停止（回差 + 防抖）----------
+void checkHold() {
+  long d = getDistance();
+  if (d < 0) return;                  // 本次未测距成功，不改变状态
+
+  unsigned long now = millis();
+  bool near = (d > 0 && d < ENTER_DIST_CM);
+
+  if (usArmed) {
+    if (near) {
+      if (!usNearNow) {               // 首次进入近区，开始计时防抖
+        usNearNow = true;
+        usNearSince = now;
+      } else if (now - usNearSince >= NEAR_STABLE_MS) {
+        // 稳定进入 <10cm：只判定一次，随后解除武装直到手离开 >13cm
+        usArmed = false;
+        if (owner == OWNER_NONE) {
+          startAuto();                // 待机：接管并启动 100 轮
+          Serial.println(F("超声波：接管并启动自动演示（100轮）"));
+        } else {
+          stopAndCenter();            // 运行中：一次进入即停止并回原位
+          Serial.println(F("超声波：停止并回原位"));
+        }
+      }
+    } else {
+      usNearNow = false;              // 未稳定进入，复位计时
+    }
+  } else {
+    // 已触发过：必须离开到 >13cm（回差）才重新武装，防止 10cm 附近抖动二次误停
+    if (d > EXIT_DIST_CM) {
+      usArmed = true;
+      usNearNow = false;
+    }
+  }
+
+  // LED 指示：仅自动演示运行中亮起，其余状态熄灭（与基准一致）
+  bool autoRunning = (owner == OWNER_ULTRASONIC);
+  digitalWrite(LED_PIN_1, autoRunning ? HIGH : LOW);
+  digitalWrite(LED_PIN_2, autoRunning ? HIGH : LOW);
+}
+
+// ================= 初始化 =================
+void setup() {
+  Serial.begin(9600);
+  servo_4.attach(4);
+  servo_8.attach(8);
+  servo_6.attach(6);
+  servo_11.attach(11);
+
+  pinMode(trigPin, OUTPUT);
+  pinMode(echoPin, INPUT);
+  pinMode(LED_PIN_1, OUTPUT);
+  pinMode(LED_PIN_2, OUTPUT);
+
+  eyeBallWrite(EYE_CEN);
+  eyelidWrite(LID_OPEN_ANGLE);
+  digitalWrite(LED_PIN_1, LOW);
+  digitalWrite(LED_PIN_2, LOW);
+
+  delay(500);
+  lastPingMs = millis();
+  Serial.println(F("超声波就绪：手进入(<10cm)启动/停止（回差13cm + 120ms防抖）"));
+}
+
+// ================= 主循环 =================
+void loop() {
+  checkHold();
+  animUpdate();
+}
