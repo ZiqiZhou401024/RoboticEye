@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZQ待办</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      max-width: 1200px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: #f7f7f7;
+      color: #222;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    }
+
+    .layout {
+      display: flex;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .sidebar,
+    .app {
+      background: white;
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .sidebar {
+      width: 300px;
+      flex: none;
+      position: sticky;
+      top: 20px;
+    }
+
+    .app {
+      flex: 1;
+      min-width: 0;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+    }
+
+    h2 {
+      font-size: 18px;
+      margin-bottom: 14px;
+    }
+
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .count {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .new-project {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #eee;
+    }
+
+    input[type="text"],
+    input[type="datetime-local"] {
+      padding: 9px 10px;
+      font-size: 14px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: white;
+      color: #222;
+      font-family: inherit;
+    }
+
+    input[type="text"]:focus,
+    input[type="datetime-local"]:focus {
+      outline: 2px solid #7aa7ff;
+      border-color: #4a86e8;
+    }
+
+    button {
+      padding: 9px 14px;
+      font-size: 14px;
+      border: 1px solid #d9d9d9;
+      border-radius: 6px;
+      background: #fafafa;
+      color: #222;
+      cursor: pointer;
+      font-family: inherit;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:hover:not(:disabled) {
+      background: #eef3ff;
+      border-color: #b9cdf5;
+    }
+
+    button.primary {
+      background: #2f6feb;
+      border-color: #2f6feb;
+      color: white;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background: #255cc7;
+      border-color: #255cc7;
+    }
+
+    button.danger:hover:not(:disabled) {
+      background: #fff0f0;
+      border-color: #f0b4b4;
+      color: #c62828;
+    }
+
+    button.alert {
+      background: #fff2f2;
+      border-color: #f0b4b4;
+      color: #c62828;
+      font-weight: 600;
+    }
+
+    button.alert:hover:not(:disabled) {
+      background: #ffe4e4;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    #projectList {
+      max-height: 44vh;
+      overflow-y: auto;
+    }
+
+    #projectList li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+
+    #projectList li:hover {
+      background: #f3f5f9;
+    }
+
+    #projectList li.active {
+      background: #e8f0ff;
+      color: #1a4fb3;
+      font-weight: 600;
+    }
+
+    #projectList li.archive-folder {
+      margin-top: 10px;
+      padding-top: 14px;
+      border-top: 1px solid #eee;
+      border-radius: 0;
+    }
+
+    #projectList li.archive-folder.active {
+      background: #e8f0ff;
+      border-radius: 6px;
+      color: #1a4fb3;
+    }
+
+    .project-name {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #f3e8e8;
+      color: #c62828;
+      white-space: nowrap;
+    }
+
+    .badge.soon {
+      background: #fff4e0;
+      color: #b26a00;
+    }
+
+    .badge.archive {
+      background: #eef1f5;
+      color: #666;
+    }
+
+    .project-meta {
+      font-size: 12px;
+      color: #888;
+      white-space: nowrap;
+    }
+
+    .data-tools {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid #eee;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tools-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #666;
+      margin-bottom: 2px;
+    }
+
+    .data-tools button {
+      text-align: left;
+      font-size: 13px;
+    }
+
+    .app-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .head-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .project-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 12px;
+      margin-bottom: 18px;
+      background: #f8f9fc;
+      border: 1px solid #eceff5;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #666;
+    }
+
+    #activeProjectName {
+      flex: 1;
+      min-width: 140px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .archive-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px;
+      margin-bottom: 18px;
+      background: #f4f7fb;
+      border: 1px solid #e4eaf2;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #555;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    #todoInput {
+      flex: 1;
+      min-width: 180px;
+      font-size: 16px;
+    }
+
+    .auto-archive {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: #666;
+      white-space: nowrap;
+      align-self: center;
+    }
+
+    .auto-archive input {
+      width: 16px;
+      height: 16px;
+      accent-color: #2f6feb;
+    }
+
+    #todoList li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+      flex-wrap: wrap;
+    }
+
+    #todoList li span.text {
+      flex: 1;
+      min-width: 140px;
+      word-break: break-word;
+    }
+
+    #todoList li.completed span.text {
+      text-decoration: line-through;
+      color: #999;
+    }
+
+    .due-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+    }
+
+    .due-wrap input[type="datetime-local"] {
+      font-size: 12px;
+      padding: 5px 7px;
+      width: 190px;
+    }
+
+    .status {
+      font-size: 12px;
+      min-width: 56px;
+      color: #888;
+      white-space: nowrap;
+    }
+
+    .status.overdue {
+      color: #d92c2c;
+      font-weight: 600;
+    }
+
+    .status.soon {
+      color: #b26a00;
+      font-weight: 600;
+    }
+
+    .status.done {
+      color: #2e7d32;
+    }
+
+    .archive-info {
+      flex: 1;
+      min-width: 160px;
+      font-size: 12px;
+      color: #888;
+    }
+
+    #stats {
+      margin-top: 16px;
+      color: #777;
+      font-size: 14px;
+    }
+
+    .empty {
+      padding: 24px 0;
+      color: #999;
+      text-align: center;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+
+    .modal {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.22);
+      width: 100%;
+      max-width: 520px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-top: 4px solid #d92c2c;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px 6px;
+    }
+
+    .modal-head h3 {
+      margin: 0;
+      color: #c62828;
+      font-size: 18px;
+    }
+
+    .icon-btn {
+      border: none;
+      background: transparent;
+      font-size: 26px;
+      line-height: 1;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 8px;
+      color: #888;
+    }
+
+    .icon-btn:hover {
+      background: #f3f3f3;
+      color: #222;
+    }
+
+    #overdueSummary {
+      margin: 0;
+      padding: 0 16px 12px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    #overdueList {
+      padding: 0 16px 12px;
+      overflow-y: auto;
+      list-style: none;
+      margin: 0;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #overdueList li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+      border: 1px solid #f0dede;
+      border-radius: 8px;
+      background: #fffafa;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .overdue-text {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .overdue-due {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      color: #c62828;
+    }
+
+    .view-btn {
+      flex: none;
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 1px solid #f0b4b4;
+      background: white;
+      color: #c62828;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .view-btn:hover {
+      background: #fff0f0;
+    }
+
+    .modal-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 16px;
+      border-top: 1px solid #eee;
+      background: #fafafa;
+    }
+
+    .modal-foot button {
+      min-height: 44px;
+      font-size: 15px;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        margin: 20px auto;
+      }
+      .layout {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        position: static;
+      }
+      #projectList {
+        max-height: 240px;
+      }
+      .due-wrap input[type="datetime-local"] {
+        width: 175px;
+        max-width: 100%;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        margin: 12px auto;
+        padding: 0 12px;
+      }
+      .sidebar,
+      .app {
+        padding: 16px;
+      }
+      .modal-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+      .modal {
+        max-width: none;
+        max-height: 85vh;
+        border-radius: 16px 16px 0 0;
+        border-bottom: none;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      .modal-head h3 {
+        font-size: 20px;
+      }
+      .modal-foot {
+        flex-direction: column;
+      }
+      .modal-foot button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <h2>项目</h2>
+        <span id="projectCount" class="count"></span>
+      </div>
+
+      <form id="newProjectForm" class="new-project">
+        <input id="projectInput" type="text" placeholder="新项目名称（数量不限）">
+        <input id="projectDueInput" type="datetime-local" title="项目截止时间（可选）">
+        <button id="createProjectButton" type="submit" class="primary">新建项目</button>
+      </form>
+
+      <ul id="projectList"></ul>
+
+      <div class="data-tools">
+        <div class="tools-title">数据管理</div>
+        <button id="exportJsonButton" type="button">导出备份 (.json)</button>
+        <button id="importJsonButton" type="button">导入备份 (.json)</button>
+        <input id="importInput" type="file" accept=".json,application/json" hidden>
+        <button id="exportTxtButton" type="button">导出文本 (.txt)</button>
+      </div>
+    </aside>
+
+    <main class="app">
+      <div class="app-head">
+        <h1>ZQ待办</h1>
+        <div class="head-actions">
+          <button id="overdueButton" type="button">过期提醒</button>
+          <button id="notifyButton" type="button">开启过期提醒</button>
+        </div>
+      </div>
+
+      <section id="projectHeader" class="project-header">
+        <span>当前项目</span>
+        <input id="activeProjectName" type="text" placeholder="项目名称">
+        <span>项目截止</span>
+        <input id="activeProjectDue" type="datetime-local" title="项目截止时间">
+        <button id="deleteProjectButton" type="button" class="danger">删除项目</button>
+      </section>
+
+      <section id="archiveToolbar" class="archive-toolbar" hidden>
+        <span>这里存放已完成并存档的任务，可还原到原项目或彻底删除。</span>
+        <button id="clearArchiveButton" type="button" class="danger">清空存档</button>
+      </section>
+
+      <div id="inputRow" class="input-row">
+        <input id="todoInput" type="text" placeholder="输入一个待办事项">
+        <input id="dueInput" type="datetime-local" title="待办截止时间（可选）">
+        <button id="addButton" type="button" class="primary">添加</button>
+        <button id="sortButton" type="button">排序</button>
+        <button id="completeAllButton" type="button">全部完成</button>
+        <button id="archiveCompletedButton" type="button">归档已完成</button>
+        <label class="auto-archive" title="勾选完成时自动把任务移入「已完成存档」">
+          <input id="autoArchiveToggle" type="checkbox" checked>
+          完成后自动存档
+        </label>
+      </div>
+
+      <ul id="todoList"></ul>
+      <p id="stats"></p>
+    </main>
+  </div>
+
+  <div id="overdueModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="overdueTitle">
+      <div class="modal-head">
+        <h3 id="overdueTitle">过期提醒</h3>
+        <button id="modalCloseX" type="button" class="icon-btn" title="关闭">×</button>
+      </div>
+      <p id="overdueSummary"></p>
+      <ul id="overdueList"></ul>
+      <div class="modal-foot">
+        <button id="suppressPopupButton" type="button">本次会话不再弹出</button>
+        <button id="modalOkButton" type="button" class="primary">知道了</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "zq_todo_projects_v1";
+    const ARCHIVE_ID = "__archive__";
+    const SOON_MS = 24 * 60 * 60 * 1000; // 24 小时内即将到期
+
+    const projectInput = document.getElementById("projectInput");
+    const projectDueInput = document.getElementById("projectDueInput");
+    const newProjectForm = document.getElementById("newProjectForm");
+    const projectList = document.getElementById("projectList");
+    const projectCount = document.getElementById("projectCount");
+    const projectHeader = document.getElementById("projectHeader");
+    const activeProjectName = document.getElementById("activeProjectName");
+    const activeProjectDue = document.getElementById("activeProjectDue");
+    const deleteProjectButton = document.getElementById("deleteProjectButton");
+    const archiveToolbar = document.getElementById("archiveToolbar");
+    const clearArchiveButton = document.getElementById("clearArchiveButton");
+    const inputRow = document.getElementById("inputRow");
+    const todoInput = document.getElementById("todoInput");
+    const dueInput = document.getElementById("dueInput");
+    const addButton = document.getElementById("addButton");
+    const sortButton = document.getElementById("sortButton");
+    const completeAllButton = document.getElementById("completeAllButton");
+    const archiveCompletedButton = document.getElementById("archiveCompletedButton");
+    const autoArchiveToggle = document.getElementById("autoArchiveToggle");
+    const todoList = document.getElementById("todoList");
+    const stats = document.getElementById("stats");
+    const overdueButton = document.getElementById("overdueButton");
+    const notifyButton = document.getElementById("notifyButton");
+    const exportJsonButton = document.getElementById("exportJsonButton");
+    const importJsonButton = document.getElementById("importJsonButton");
+    const importInput = document.getElementById("importInput");
+    const exportTxtButton = document.getElementById("exportTxtButton");
+    const overdueModal = document.getElementById("overdueModal");
+    const overdueSummary = document.getElementById("overdueSummary");
+    const overdueList = document.getElementById("overdueList");
+    const modalCloseX = document.getElementById("modalCloseX");
+    const modalOkButton = document.getElementById("modalOkButton");
+    const suppressPopupButton = document.getElementById("suppressPopupButton");
+
+    function newId() {
+      return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    }
+
+    function createDefaultState() {
+      const firstProjectId = newId();
+      return {
+        activeProjectId: firstProjectId,
+        projects: [
+          {
+            id: firstProjectId,
+            name: "默认项目",
+            due: "",
+            todos: [
+              {
+                id: newId(),
+                text: "关注「https://github.com/ZiqiZhou401024/RoboticEye」",
+                completed: false,
+                due: ""
+              },
+              {
+                id: newId(),
+                text: "给这期 Git PROJECT点赞",
+                completed: true,
+                due: ""
+              }
+            ]
+          }
+        ],
+        archive: [],
+        autoArchive: true
+      };
+    }
+
+    function normalizeState(raw) {
+      if (!raw || !Array.isArray(raw.projects)) {
+        return createDefaultState();
+      }
+
+      const projects = raw.projects.map(project => ({
+        id: project.id || newId(),
+        name: String(project.name || "未命名项目"),
+        due: typeof project.due === "string" ? project.due : "",
+        todos: Array.isArray(project.todos)
+          ? project.todos.map(todo => ({
+              id: todo.id || newId(),
+              text: String(todo.text || ""),
+              completed: Boolean(todo.completed),
+              due: typeof todo.due === "string" ? todo.due : ""
+            }))
+          : []
+      }));
+
+      if (projects.length === 0) {
+        return createDefaultState();
+      }
+
+      const archive = Array.isArray(raw.archive)
+        ? raw.archive.map(item => ({
+            id: item.id || newId(),
+            text: String(item.text || ""),
+            due: typeof item.due === "string" ? item.due : "",
+            completedAt: typeof item.completedAt === "string" ? item.completedAt : "",
+            fromProjectId: typeof item.fromProjectId === "string" ? item.fromProjectId : "",
+            fromProjectName: String(item.fromProjectName || "原项目")
+          }))
+        : [];
+
+      const activeProjectId = (raw.activeProjectId === ARCHIVE_ID ||
+        projects.some(p => p.id === raw.activeProjectId))
+        ? raw.activeProjectId
+        : projects[0].id;
+
+      return {
+        activeProjectId,
+        projects,
+        archive,
+        autoArchive: raw.autoArchive !== false
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          return normalizeState(JSON.parse(saved));
+        }
+      } catch (error) {
+        console.warn("读取本地保存失败，使用默认数据：", error);
+      }
+      return createDefaultState();
+    }
+
+    let state = loadState();
+    let sortAsc = true;
+    let suppressPopup = false;
+    const notifiedKeys = new Set();
+    const popupShownKeys = new Set();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (error) {
+        console.error("保存失败：", error);
+        alert("保存失败，请检查浏览器是否允许本地存储（localStorage）。");
+      }
+    }
+
+    function getActiveProject() {
+      return state.projects.find(p => p.id === state.activeProjectId) || state.projects[0];
+    }
+
+    function dueTime(due) {
+      if (!due) return null;
+      const time = new Date(due).getTime();
+      return Number.isNaN(time) ? null : time;
+    }
+
+    function dueStatus(item) {
+      if (!item.due) return "";
+      const time = dueTime(item.due);
+      if (time === null) return "";
+      if (item.completed) return "done";
+      const diff = time - Date.now();
+      if (diff < 0) return "overdue";
+      if (diff <= SOON_MS) return "soon";
+      return "";
+    }
+
+    function formatDue(due) {
+      if (!due) return "";
+      return due.replace("T", " ");
+    }
+
+    function formatCompletedAt(value) {
+      if (!value) return "";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "";
+      const pad = n => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function isProjectDone(project) {
+      return project.todos.length > 0 && project.todos.every(todo => todo.completed);
+    }
+
+    function projectStatus(project) {
+      if (!project.due) return "";
+      const time = dueTime(project.due);
+      if (time === null) return "";
+      if (isProjectDone(project)) return "done";
+      const diff = time - Date.now();
+      if (diff < 0) return "overdue";
+      if (diff <= SOON_MS) return "soon";
+      return "";
+    }
+
+    function collectReminders() {
+      const overdue = [];
+      const soon = [];
+
+      state.projects.forEach(project => {
+        const pStatus = projectStatus(project);
+        const entry = {
+          key: "project:" + project.id,
+          projectId: project.id,
+          label: "项目「" + project.name + "」",
+          due: project.due,
+          status: pStatus
+        };
+        if (pStatus === "overdue") overdue.push(entry);
+        else if (pStatus === "soon") soon.push(entry);
+
+        project.todos.forEach(todo => {
+          const tStatus = dueStatus(todo);
+          if (!tStatus || tStatus === "done") return;
+          const todoEntry = {
+            key: "todo:" + todo.id,
+            projectId: project.id,
+            label: todo.text + "（" + project.name + "）",
+            due: todo.due,
+            status: tStatus
+          };
+          if (tStatus === "overdue") overdue.push(todoEntry);
+          else soon.push(todoEntry);
+        });
+      });
+
+      return { overdue, soon };
+    }
+
+    function showOverdueModal(entries, soonCount) {
+      overdueModal.hidden = false;
+      overdueSummary.textContent = entries.length > 0
+        ? `有 ${entries.length} 项已超过截止时间` + (soonCount ? `，另有 ${soonCount} 项将在 24 小时内到期。` : "。")
+        : "当前没有已过截止时间的项目或待办。";
+      overdueList.textContent = "";
+
+      entries.forEach(entry => {
+        const li = document.createElement("li");
+
+        const text = document.createElement("div");
+        text.className = "overdue-text";
+        text.textContent = entry.label;
+        const due = document.createElement("span");
+        due.className = "overdue-due";
+        due.textContent = `截止：${formatDue(entry.due)}`;
+        text.appendChild(due);
+
+        const viewButton = document.createElement("button");
+        viewButton.type = "button";
+        viewButton.className = "view-btn";
+        viewButton.textContent = "查看";
+        viewButton.addEventListener("click", () => {
+          state.activeProjectId = entry.projectId;
+          saveState();
+          closeOverdueModal();
+          renderAll();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        li.appendChild(text);
+        li.appendChild(viewButton);
+        overdueList.appendChild(li);
+      });
+    }
+
+    function closeOverdueModal() {
+      overdueModal.hidden = true;
+    }
+
+    function refreshReminders(allowPopup) {
+      const { overdue, soon } = collectReminders();
+      document.title = overdue.length > 0 ? `(${overdue.length}) ZQ待办` : "ZQ待办";
+      overdueButton.textContent = overdue.length > 0 ? `过期提醒 (${overdue.length})` : "过期提醒";
+      overdueButton.classList.toggle("alert", overdue.length > 0);
+
+      if (Notification.permission === "granted") {
+        overdue.forEach(entry => {
+          if (notifiedKeys.has(entry.key)) return;
+          notifiedKeys.add(entry.key);
+          try {
+            new Notification("ZQ待办：已过期", {
+              body: `${entry.label}\n截止时间：${formatDue(entry.due)}`
+            });
+          } catch (error) {
+            console.warn("系统通知发送失败：", error);
+          }
+        });
+      }
+
+      if (!allowPopup || suppressPopup) return;
+      const fresh = overdue.filter(entry => !popupShownKeys.has(entry.key));
+      fresh.forEach(entry => popupShownKeys.add(entry.key));
+      if (fresh.length > 0) {
+        showOverdueModal(overdue, soon.length);
+      }
+    }
+
+    function renderProjects() {
+      projectList.textContent = "";
+      projectCount.textContent = `${state.projects.length} 个项目`;
+
+      state.projects.forEach(project => {
+        const li = document.createElement("li");
+        if (project.id === state.activeProjectId) li.classList.add("active");
+
+        const name = document.createElement("span");
+        name.className = "project-name";
+        name.textContent = project.name;
+
+        const meta = document.createElement("span");
+        meta.className = "project-meta";
+        const left = project.todos.filter(todo => !todo.completed).length;
+        meta.textContent = `${left}/${project.todos.length}`;
+
+        li.appendChild(name);
+
+        const pStatus = projectStatus(project);
+        if (pStatus === "overdue" || pStatus === "soon") {
+          const badge = document.createElement("span");
+          badge.className = "badge" + (pStatus === "soon" ? " soon" : "");
+          badge.textContent = pStatus === "overdue" ? "已过期" : "即将到期";
+          li.appendChild(badge);
+        }
+
+        li.appendChild(meta);
+        li.addEventListener("click", () => {
+          state.activeProjectId = project.id;
+          saveState();
+          renderAll();
+        });
+        projectList.appendChild(li);
+      });
+
+      // 固定「已完成存档」文件夹
+      const folder = document.createElement("li");
+      folder.className = "archive-folder" + (state.activeProjectId === ARCHIVE_ID ? " active" : "");
+      const folderName = document.createElement("span");
+      folderName.className = "project-name";
+      folderName.textContent = "已完成存档";
+      const folderBadge = document.createElement("span");
+      folderBadge.className = "badge archive";
+      folderBadge.textContent = `${state.archive.length} 项`;
+      folder.appendChild(folderName);
+      folder.appendChild(folderBadge);
+      folder.addEventListener("click", () => {
+        state.activeProjectId = ARCHIVE_ID;
+        saveState();
+        renderAll();
+      });
+      projectList.appendChild(folder);
+    }
+
+    function archiveTodo(todo, project) {
+      state.archive.unshift({
+        id: todo.id,
+        text: todo.text,
+        due: todo.due,
+        completedAt: new Date().toISOString(),
+        fromProjectId: project.id,
+        fromProjectName: project.name
+      });
+      notifiedKeys.delete("todo:" + todo.id);
+      popupShownKeys.delete("todo:" + todo.id);
+    }
+
+    function archiveCompletedIn(project) {
+      const completed = project.todos.filter(todo => todo.completed);
+      completed.forEach(todo => archiveTodo(todo, project));
+      project.todos = project.todos.filter(todo => !todo.completed);
+      return completed.length;
+    }
+
+    function renderArchive() {
+      projectHeader.hidden = true;
+      inputRow.hidden = true;
+      archiveToolbar.hidden = false;
+      clearArchiveButton.disabled = state.archive.length === 0;
+      todoList.textContent = "";
+
+      if (state.archive.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "存档文件夹还是空的，完成并勾选任务后会自动存入这里";
+        todoList.appendChild(empty);
+        stats.textContent = "已完成存档：0 项";
+        return;
+      }
+
+      state.archive.forEach(item => {
+        const li = document.createElement("li");
+
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.checked = true;
+        check.disabled = true;
+        check.title = "已存档的完成任务";
+
+        const text = document.createElement("span");
+        text.className = "text";
+        text.textContent = item.text;
+
+        const info = document.createElement("span");
+        info.className = "archive-info";
+        const parts = [`来自「${item.fromProjectName}」`];
+        if (item.due) parts.push(`截止 ${formatDue(item.due)}`);
+        if (item.completedAt) parts.push(`存档于 ${formatCompletedAt(item.completedAt)}`);
+        info.textContent = parts.join(" · ");
+
+        const restoreButton = document.createElement("button");
+        restoreButton.type = "button";
+        restoreButton.textContent = "还原";
+        restoreButton.addEventListener("click", () => {
+          const target = state.projects.find(p => p.id === item.fromProjectId) || state.projects[0];
+          target.todos.push({
+            id: item.id,
+            text: item.text,
+            completed: false,
+            due: item.due
+          });
+          state.archive = state.archive.filter(entry => entry.id !== item.id);
+          notifiedKeys.delete("todo:" + item.id);
+          popupShownKeys.delete("todo:" + item.id);
+          saveState();
+          renderAll();
+          refreshReminders(true);
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "danger";
+        deleteButton.textContent = "删除";
+        deleteButton.addEventListener("click", () => {
+          state.archive = state.archive.filter(entry => entry.id !== item.id);
+          saveState();
+          renderAll();
+        });
+
+        li.appendChild(check);
+        li.appendChild(text);
+        li.appendChild(info);
+        li.appendChild(restoreButton);
+        li.appendChild(deleteButton);
+        todoList.appendChild(li);
+      });
+
+      stats.textContent = `已完成存档：共 ${state.archive.length} 项`;
+    }
+
+    function renderTodos() {
+      if (state.activeProjectId === ARCHIVE_ID) {
+        renderArchive();
+        return;
+      }
+
+      projectHeader.hidden = false;
+      inputRow.hidden = false;
+      archiveToolbar.hidden = true;
+      autoArchiveToggle.checked = state.autoArchive;
+
+      const project = getActiveProject();
+      activeProjectName.value = project.name;
+      activeProjectDue.value = project.due;
+      deleteProjectButton.disabled = state.projects.length <= 1;
+      todoList.textContent = "";
+
+      if (project.todos.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "当前项目还没有待办，添加一条吧";
+        todoList.appendChild(empty);
+      }
+
+      project.todos.forEach(todo => {
+        const li = document.createElement("li");
+        if (todo.completed) li.classList.add("completed");
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = todo.completed;
+        checkbox.addEventListener("change", () => {
+          todo.completed = checkbox.checked;
+          if (checkbox.checked && state.autoArchive) {
+            archiveTodo(todo, project);
+            project.todos = project.todos.filter(item => item.id !== todo.id);
+          }
+          saveState();
+          renderAll();
+        });
+
+        const text = document.createElement("span");
+        text.className = "text";
+        text.textContent = todo.text;
+
+        const dueWrap = document.createElement("div");
+        dueWrap.className = "due-wrap";
+
+        const due = document.createElement("input");
+        due.type = "datetime-local";
+        due.value = todo.due;
+        due.title = "修改截止时间";
+        due.addEventListener("change", () => {
+          todo.due = due.value;
+          if (todo.due) {
+            notifiedKeys.delete("todo:" + todo.id);
+            popupShownKeys.delete("todo:" + todo.id);
+          }
+          saveState();
+          renderAll();
+          refreshReminders(true);
+        });
+        dueWrap.appendChild(due);
+
+        const status = document.createElement("span");
+        status.className = "status";
+        const tStatus = dueStatus(todo);
+        if (tStatus === "overdue") {
+          status.classList.add("overdue");
+          status.textContent = "已过期";
+        } else if (tStatus === "soon") {
+          status.classList.add("soon");
+          status.textContent = "即将到期";
+        } else if (tStatus === "done") {
+          status.classList.add("done");
+          status.textContent = "已完成";
+        }
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "删除";
+        deleteButton.addEventListener("click", () => {
+          project.todos = project.todos.filter(item => item.id !== todo.id);
+          notifiedKeys.delete("todo:" + todo.id);
+          popupShownKeys.delete("todo:" + todo.id);
+          saveState();
+          renderAll();
+        });
+
+        li.appendChild(checkbox);
+        li.appendChild(text);
+        li.appendChild(dueWrap);
+        li.appendChild(status);
+        li.appendChild(deleteButton);
+        todoList.appendChild(li);
+      });
+
+      completeAllButton.disabled = project.todos.every(todo => todo.completed);
+      archiveCompletedButton.disabled = !project.todos.some(todo => todo.completed);
+
+      const left = project.todos.filter(todo => !todo.completed).length;
+      const projectDueText = project.due ? `，项目截止 ${formatDue(project.due)}` : "";
+      stats.textContent = `当前项目「${project.name}」共 ${project.todos.length} 项，还剩 ${left} 项没完成${projectDueText}；存档 ${state.archive.length} 项`;
+    }
+
+    function renderAll() {
+      renderProjects();
+      renderTodos();
+      refreshReminders(false);
+    }
+
+    function addProject() {
+      const name = projectInput.value.trim();
+      if (!name) {
+        projectInput.focus();
+        return;
+      }
+
+      const project = {
+        id: newId(),
+        name,
+        due: projectDueInput.value,
+        todos: []
+      };
+      state.projects.push(project);
+      state.activeProjectId = project.id;
+
+      projectInput.value = "";
+      projectDueInput.value = "";
+      saveState();
+      renderAll();
+      refreshReminders(true);
+    }
+
+    function addTodo() {
+      const text = todoInput.value.trim();
+      if (!text) {
+        todoInput.focus();
+        return;
+      }
+
+      const project = getActiveProject();
+      const todo = {
+        id: newId(),
+        text,
+        completed: false,
+        due: dueInput.value
+      };
+      project.todos.push(todo);
+
+      dueInput.value = "";
+      todoInput.value = "";
+      saveState();
+      renderAll();
+      if (todo.due) refreshReminders(true);
+    }
+
+    function sortByDue() {
+      const project = getActiveProject();
+      project.todos.sort((a, b) => {
+        const aTime = dueTime(a.due);
+        const bTime = dueTime(b.due);
+        if (aTime === null && bTime === null) return 0;
+        if (aTime === null) return 1;
+        if (bTime === null) return -1;
+        return sortAsc ? aTime - bTime : bTime - aTime;
+      });
+
+      sortButton.textContent = sortAsc ? "排序 ↑" : "排序 ↓";
+      sortAsc = !sortAsc;
+      saveState();
+      renderAll();
+    }
+
+    function completeAll() {
+      const project = getActiveProject();
+      project.todos.forEach(todo => {
+        todo.completed = true;
+      });
+      if (state.autoArchive) {
+        archiveCompletedIn(project);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function clearCompleted() {
+      const project = getActiveProject();
+      const count = archiveCompletedIn(project);
+      if (count === 0) return;
+      saveState();
+      renderAll();
+    }
+
+    function exportTodos() {
+      const lines = [];
+      state.projects.forEach(project => {
+        lines.push(`【${project.name}】` + (project.due ? ` 项目截止：${formatDue(project.due)}` : ""));
+        project.todos.forEach(todo => {
+          lines.push(
+            `${todo.completed ? "[x]" : "[ ]"} ${todo.text}` +
+            (todo.due ? ` （截止：${formatDue(todo.due)}）` : "")
+          );
+        });
+        lines.push("");
+      });
+      if (state.archive.length > 0) {
+        lines.push("【已完成存档】");
+        state.archive.forEach(item => {
+          lines.push(
+            `[x] ${item.text}（来自「${item.fromProjectName}」` +
+            (item.due ? `，截止：${formatDue(item.due)}` : "") +
+            (item.completedAt ? `，存档于：${formatCompletedAt(item.completedAt)}` : "") + "）"
+          );
+        });
+      }
+
+      downloadBlob(lines.join("\n"), "text/plain;charset=utf-8", "ZQ待办.txt");
+    }
+
+    function downloadBlob(content, type, filename) {
+      const blob = new Blob([content], { type });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    function exportJson() {
+      const payload = {
+        app: "ZQ待办",
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        activeProjectId: state.activeProjectId,
+        projects: state.projects,
+        archive: state.archive,
+        autoArchive: state.autoArchive
+      };
+      const stamp = new Date().toISOString().slice(0, 10);
+      downloadBlob(JSON.stringify(payload, null, 2), "application/json;charset=utf-8", `ZQ待办备份-${stamp}.json`);
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      event.target.value = "";
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        let parsed;
+        try {
+          parsed = JSON.parse(String(reader.result));
+        } catch (error) {
+          alert("导入失败：文件不是有效的 JSON 备份。");
+          return;
+        }
+        if (!parsed || !Array.isArray(parsed.projects)) {
+          alert("导入失败：备份文件中缺少项目数据。");
+          return;
+        }
+        if (!confirm("导入备份将覆盖当前所有项目与存档，确定继续吗？\n建议先点「导出备份」保存当前数据。")) {
+          return;
+        }
+
+        state = normalizeState(parsed);
+        saveState();
+        notifiedKeys.clear();
+        popupShownKeys.clear();
+        suppressPopup = false;
+        renderAll();
+        refreshReminders(true);
+        alert(`导入成功：${state.projects.length} 个项目，${state.archive.length} 项存档。`);
+      };
+      reader.onerror = () => alert("导入失败：无法读取文件。");
+      reader.readAsText(file, "utf-8");
+    }
+
+    async function enableNotifications() {
+      if (!("Notification" in window)) {
+        alert("当前浏览器不支持桌面通知，过期弹窗仍然可用。");
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission === "granted") {
+        notifyButton.textContent = "桌面提醒已开启";
+        notifyButton.disabled = true;
+        refreshReminders(false);
+      } else {
+        alert("未获得通知权限，过期弹窗仍然可用。");
+      }
+    }
+
+    newProjectForm.addEventListener("submit", event => {
+      event.preventDefault();
+      addProject();
+    });
+
+    activeProjectName.addEventListener("change", () => {
+      const name = activeProjectName.value.trim();
+      const project = getActiveProject();
+      if (!name) {
+        activeProjectName.value = project.name;
+        return;
+      }
+      project.name = name;
+      saveState();
+      renderAll();
+    });
+
+    activeProjectName.addEventListener("keydown", event => {
+      if (event.key === "Enter") activeProjectName.blur();
+    });
+
+    activeProjectDue.addEventListener("change", () => {
+      const project = getActiveProject();
+      project.due = activeProjectDue.value;
+      if (project.due) {
+        notifiedKeys.delete("project:" + project.id);
+        popupShownKeys.delete("project:" + project.id);
+      } else {
+        popupShownKeys.delete("project:" + project.id);
+      }
+      saveState();
+      renderAll();
+      refreshReminders(true);
+    });
+
+    deleteProjectButton.addEventListener("click", () => {
+      if (state.projects.length <= 1) {
+        alert("至少需要保留一个项目。");
+        return;
+      }
+      const project = getActiveProject();
+      if (!confirm(`确定删除项目「${project.name}」及其全部待办吗？已存档的任务不会删除。`)) return;
+
+      state.projects = state.projects.filter(p => p.id !== project.id);
+      state.activeProjectId = state.projects[0].id;
+      saveState();
+      renderAll();
+    });
+
+    clearArchiveButton.addEventListener("click", () => {
+      if (state.archive.length === 0) return;
+      if (!confirm(`确定清空「已完成存档」中的 ${state.archive.length} 项任务吗？此操作不可恢复。`)) return;
+      state.archive = [];
+      saveState();
+      renderAll();
+    });
+
+    autoArchiveToggle.addEventListener("change", () => {
+      state.autoArchive = autoArchiveToggle.checked;
+      saveState();
+      renderAll();
+    });
+
+    addButton.addEventListener("click", addTodo);
+    todoInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") addTodo();
+    });
+
+    sortButton.addEventListener("click", sortByDue);
+    completeAllButton.addEventListener("click", completeAll);
+    archiveCompletedButton.addEventListener("click", clearCompleted);
+    exportJsonButton.addEventListener("click", exportJson);
+    importJsonButton.addEventListener("click", () => importInput.click());
+    importInput.addEventListener("change", handleImportFile);
+    exportTxtButton.addEventListener("click", exportTodos);
+    notifyButton.addEventListener("click", enableNotifications);
+
+    overdueButton.addEventListener("click", () => {
+      const { overdue, soon } = collectReminders();
+      showOverdueModal(overdue, soon.length);
+    });
+    modalCloseX.addEventListener("click", closeOverdueModal);
+    modalOkButton.addEventListener("click", closeOverdueModal);
+    suppressPopupButton.addEventListener("click", () => {
+      suppressPopup = true;
+      closeOverdueModal();
+    });
+    overdueModal.addEventListener("click", event => {
+      if (event.target === overdueModal) closeOverdueModal();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !overdueModal.hidden) closeOverdueModal();
+    });
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      notifyButton.textContent = "桌面提醒已开启";
+      notifyButton.disabled = true;
+    }
+
+    renderAll();
+    refreshReminders(true); // 有过期项时直接弹窗
+    setInterval(() => refreshReminders(true), 30000);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) refreshReminders(true);
+    });
+  </script>
+</body>
+</html>
